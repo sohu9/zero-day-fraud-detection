@@ -481,9 +481,16 @@ def api_health():
 @app.route("/api/predict", methods=["POST"])
 @login_required_api
 def predict_transaction():
-    payload = request.get_json(silent=True) or {}
-    result = score_single_transaction(payload)
-    return jsonify(result)
+    if not request.is_json:
+        return jsonify({"error": "Request Content-Type must be application/json"}), 400
+    payload = request.get_json(silent=True)
+    if not payload or not isinstance(payload, dict) or len(payload) == 0:
+        return jsonify({"error": "Empty or malformed JSON payload provided"}), 400
+    try:
+        result = score_single_transaction(payload)
+        return jsonify(result), 200
+    except (ValueError, TypeError, KeyError) as exc:
+        return jsonify({"error": f"Invalid field type or value: {str(exc)}"}), 400
 
 
 @app.route("/api/simulate/<scenario>", methods=["POST", "GET"])

@@ -591,24 +591,32 @@ def update_verification_status(verification_id, transaction_id, new_status):
             new_trust = "Trusted (Biometric Bound) ✅"
             new_tier = "TIER_2_VERIFIED"
 
-            # AUTO-TRUST NEW DEVICE ON BIOMETRIC APPROVAL
+            # AUTO-TRUST NEW DEVICE ON BIOMETRIC APPROVAL (WITH DUPLICATE CHECK FIX)
             customer_id = str(txn["customer_id"] or "11453")
             dev_id = str(txn["device_identifier"] or f"DEV-{customer_id}-NEW")
             dev_name = str(txn["device_name"] or "Biometric Verified Mobile")
             dev_type = str(txn["device_type"] or "mobile")
 
-            conn.execute("""
-                INSERT OR IGNORE INTO registered_devices (
-                    customer_id, device_identifier, device_model, device_type, is_active, registered_at
-                )
-                VALUES (?, ?, ?, ?, 1, ?)
-            """, (
-                customer_id,
-                dev_id,
-                dev_name,
-                dev_type,
-                datetime.now().isoformat(timespec="seconds")
-            ))
+            # Check if this device is already registered for this customer
+            existing_dev = conn.execute("""
+                SELECT 1 FROM registered_devices
+                WHERE customer_id = ? AND device_identifier = ? AND is_active = 1
+            """, (customer_id, dev_id)).fetchone()
+
+            # Insert ONLY if the device is not already in the table
+            if existing_dev is None:
+                conn.execute("""
+                    INSERT INTO registered_devices (
+                        customer_id, device_identifier, device_model, device_type, is_active, registered_at
+                    )
+                    VALUES (?, ?, ?, ?, 1, ?)
+                """, (
+                    customer_id,
+                    dev_id,
+                    dev_name,
+                    dev_type,
+                    datetime.now().isoformat(timespec="seconds")
+                ))
         else:
             txn_status = "Rejected (Biometric Failed) ❌"
             new_risk = "High"
