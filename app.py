@@ -207,6 +207,30 @@ def generate_xai_explanation(data, features, reconstruction, mse_error):
 
     return " | ".join(explanations)
 
+def compute_xai_feature_breakdown(features, reconstruction):
+    """Calculates squared residual (r_i) and % contribution (C_i) matching IEEE Paper Eq. (5) & (6)."""
+    sq_residuals = np.square(np.asarray(features) - np.asarray(reconstruction))[0]
+    total_sq = float(np.sum(sq_residuals)) or 1e-9
+    sorted_indices = np.argsort(sq_residuals)[::-1]
+
+    breakdown = []
+    seen = set()
+    for idx in sorted_indices:
+        base_name = _normalise_feature_name(feature_names[idx])
+        if base_name == "post_auth_risk_score" or base_name in seen:
+            continue
+        seen.add(base_name)
+        r_i = float(sq_residuals[idx])
+        c_i = round((r_i / total_sq) * 100.0, 2)
+        breakdown.append({
+            "rank": len(breakdown) + 1,
+            "feature": base_name,
+            "squared_residual": round(r_i, 4),
+            "impact_percentage": c_i
+        })
+        if len(breakdown) == 5:
+            break
+    return breakdown
 
 # ============================================================
 # HACKER FORENSIC TELEMETRY & 3-TIER ADAPTIVE RISK ENGINE
@@ -717,6 +741,145 @@ def api_clear():
     clear_all_transactions()
     return jsonify({"status": "ok", "stats": get_dashboard_stats()})
 
+from flask import Response
+from database import get_connection, get_customer, get_customer_transactions
+
+# 1. CUSTOMER PROFILE & TRANSACTION HISTORY API
+@app.route("/api/customer/<customer_id>", methods=["GET"])
+@login_required_api
+def api_get_customer_profile(customer_id):
+    customer = get_customer(customer_id)
+    if not customer:
+        return jsonify({"error": "Customer not found"}), 404
+    return jsonify({
+        "customer": customer,
+        "trusted_devices": get_customer_devices(customer_id),
+        "recent_transactions": get_customer_transactions(customer_id, limit=20)
+    })
+
+
+# 2. MANUAL DEVICE REGISTRATION API (Uses imported register_device function)
+@app.route("/api/devices/register", methods=["POST"])
+@login_required_api
+def api_register_trusted_device():
+    data = request.get_json(silent=True) or {}
+    customer_id = str(data.get("customer_id") or "11453").strip()
+    device_identifier = str(data.get("device_identifier") or "").strip()
+    device_model = str(data.get("device_model") or "Verified Mobile Device").strip()
+    device_type = str(data.get("device_type") or "mobile").strip()
+
+    if not device_identifier:
+        return jsonify({"error": "device_identifier is required"}), 400
+
+    create_customer(customer_id)
+    dev_id = register_device(customer_id, device_identifier, device_model, device_type)
+    return jsonify({
+        "status": "ok",
+        "message": "Device registered as trusted",
+        "device_id": dev_id,
+        "devices": get_customer_devices(customer_id)
+    })
+
+
+# 3. GLOBAL VERIFICATION EVENTS & SOC AUDIT LOG API
+@app.route("/api/verifications", methods=["GET"])
+@app.route("/api/audit_logs", methods=["GET"])
+@login_required_api
+def api_list_all_verifications():
+    conn = get_connection()
+    rows = conn.execute("""
+        SELECT v.*, t.transaction_amount, t.security_tier, t.transaction_status,
+               t.ip_address, t.geo_location, t.device_name, t.reconstruction_error
+        FROM verification_events v
+        LEFT JOIN transactions t ON v.transaction_id = t.transaction_id
+        ORDER BY v.verification_id DESC
+        LIMIT 100
+    """).fetchall()
+    conn.close()
+    return jsonify({
+        "total_events": len(rows),
+        "audit_logs": [dict(r) for r in rows]
+    })
+
+
+# 4. FORENSIC BLOCK REPORT GENERATOR (Matches Architecture Diagram 'Block Report PDF' Box)
+@app.route("/api/report/<transaction_id>", methods=["GET"])
+@login_required_api
+def api_forensic_block_report(transaction_id):
+    txn = get_transaction(transaction_id)
+    if not txn:
+        return jsonify({"error": "Transaction not found"}), 404
+
+    verifications = get_verification_events(transaction_id)
+    latest_ver = verifications[0] if verifications else {}
+    face_id_result = latest_ver.get("verification_status", "FAILED / AUTO_BLOCKED")
+
+    # If client requests JSON (?format=json), return structured report JSON
+    if request.args.get("format") == "json":
+        return jsonify({
+            "report_title": "ZERO-DAY FRAUD FORENSIC BLOCK REPORT",
+            "transaction_id": txn["transaction_id"],
+            "customer_id": txn["customer_id"],
+            "merchant_id": txn["merchant_id"],
+            "transaction_amount": txn["transaction_amount"],
+            "transaction_time": txn["transaction_time"],
+            "geo_location": txn["geo_location"],
+            "ip_address": txn["ip_address"],
+            "device_name": txn["device_name"],
+            "mse_error_score": txn["reconstruction_error"],
+            "calibrated_threshold": txn["threshold"],
+            "security_tier": txn["security_tier"],
+            "transaction_status": txn["transaction_status"],
+            "faceid_biometric_result": face_id_result,
+            "xai_top_reasons": [r.strip() for r in str(txn.get("xai_explanation", "")).split("|") if r.strip()]
+        })
+
+    # Default: Printable HTML/PDF Forensic Block Report (Press Ctrl+P -> Save as PDF in Browser)
+    reasons_html = "".join(
+        f"<li>{r.strip()}</li>"
+        for r in str(txn.get("xai_explanation", "")).split("|") if r.strip()
+    )
+    html_report = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8">
+        <title>Forensic Block Report - Txn #{txn['transaction_id']}</title>
+        <style>
+            body {{ font-family: Arial, sans-serif; margin: 40px; color: #1e293b; }}
+            .box {{ border: 2px solid #dc2626; padding: 24px; max-width: 720px; margin: auto; }}
+            h2 {{ color: #dc2626; margin-top: 0; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }}
+            table {{ width: 100%; border-collapse: collapse; margin: 16px 0; }}
+            td, th {{ border: 1px solid #cbd5e1; padding: 10px; text-align: left; font-size: 14px; }}
+            th {{ background: #f8fafc; width: 38%; }}
+            .btn {{ background: #1e293b; color: white; padding: 8px 16px; border: none; cursor: pointer; margin-bottom: 15px; }}
+            @media print {{ .btn {{ display: none; }} }}
+        </style>
+    </head>
+    <body>
+        <div class="box">
+            <button class="btn" onclick="window.print()">Download / Save as PDF</button>
+            <h2>ZERO-DAY FRAUD FORENSIC BLOCK REPORT</h2>
+            <table>
+                <tr><th>Transaction ID</th><td>#{txn['transaction_id']}</td></tr>
+                <tr><th>Customer ID & Merchant ID</th><td>Customer #{txn['customer_id']} | Merchant #{txn['merchant_id']}</td></tr>
+                <tr><th>Transaction Amount</th><td>Rs. {float(txn['transaction_amount']):,.2f}</td></tr>
+                <tr><th>Time & Origin Location</th><td>{txn['transaction_time']} | {txn['geo_location']}</td></tr>
+                <tr><th>Device & Network IP</th><td>{txn['device_name']} | {txn['ip_address']}</td></tr>
+                <tr><th>Error Score vs. Threshold</th><td><b>MSE: {float(txn['reconstruction_error']):.6f}</b> (Calibrated Threshold: {float(txn['threshold']):.6f})</td></tr>
+                <tr><th>Security Tier & Status</th><td>{txn['security_tier']} — <b>{txn['transaction_status']}</b></td></tr>
+                <tr><th>Biometric / FaceID Result</th><td><b>{face_id_result}</b></td></tr>
+            </table>
+            <h4>Explainable AI (XAI) — Top Contributing Risk Factors:</h4>
+            <ul>{reasons_html}</ul>
+            <p style="font-size:12px; color:#64748b; margin-top:20px;">
+                Generated by FraudGuard AI Unsupervised Deep Autoencoder (19 -> 14 -> 7 -> 14 -> 19) & Feature-Residual XAI Engine.
+            </p>
+        </div>
+    </body>
+    </html>
+    """
+    return Response(html_report, mimetype="text/html")
 
 if __name__ == "__main__":
     print("🚀 Starting FraudGuard AI 3-Tier SOC Backend on http://127.0.0.1:5000")
