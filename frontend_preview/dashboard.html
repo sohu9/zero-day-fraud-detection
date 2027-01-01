@@ -1,0 +1,2421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Command Center — Zero-Day Payment Fraud Detection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================
+       1. DESIGN TOKENS (Edit colors/shadows here anytime)
+    ===================================================== */
+    :root {
+      --bg-outer-1: #f7f4ee;
+      --bg-outer-2: #e9e2d6;
+      --surface: #faf8f3;
+      --card: #f8f5ef;
+      --inset: #eee8dd;
+      --champagne-1: #f1e6d6;
+      --champagne-2: #d8c2a6;
+
+      --ink: #231c16;
+      --ink-bronze: #63503b;
+      --ink-muted: #6e6358;
+      --ink-soft: #918477;
+
+      --espresso-1: #4a372a;
+      --espresso-2: #32241a;
+      --espresso-3: #1e150f;
+
+      /* Muted semantic colors */
+      --sage: #7ea387;
+      --sage-bg: #e6f2e8;
+      --sage-ink: #1e5e38;
+      --amber: #dfb478;
+      --amber-bg: #f8edda;
+      --amber-ink: #8a5612;
+      --coral: #dd7a62;
+      --coral-bg: #fbe8e2;
+      --coral-ink: #9c341d;
+
+      --line: rgba(154, 134, 108, 0.22);
+
+      --shadow-raised:
+        -5px -5px 12px rgba(255, 255, 255, 0.9),
+        6px 8px 18px rgba(128, 108, 82, 0.14);
+      --shadow-raised-sm:
+        -3px -3px 7px rgba(255, 255, 255, 0.9),
+        4px 5px 11px rgba(128, 108, 82, 0.12);
+      --shadow-inset:
+        inset 2.5px 2.5px 6px rgba(138, 120, 96, 0.18),
+        inset -2.5px -2.5px 6px rgba(255, 255, 255, 0.92);
+      --shadow-espresso:
+        0 8px 18px rgba(42, 29, 20, 0.28),
+        inset 0 1px 1px rgba(255, 255, 255, 0.24),
+        inset 0 -2px 3px rgba(0, 0, 0, 0.36);
+
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: radial-gradient(circle at 12% 10%, #fbf9f4 0%, var(--bg-outer-1) 48%, var(--bg-outer-2) 100%);
+      padding: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+
+    /* =====================================================
+       2. APP SHELL & LEFT SIDEBAR
+    ===================================================== */
+    .app-shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 224px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 16px;
+      min-height: calc(100vh - 32px);
+      background: linear-gradient(175deg, #fbf9f4 0%, #f4efe6 100%);
+      border: 1.25px solid rgba(255, 255, 255, 0.88);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-raised);
+      padding: 22px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .brand-emblem {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 24px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #f3e8d7, #d2b997);
+      border: 1.5px solid rgba(255, 255, 255, 0.86);
+      box-shadow:
+        -3px -3px 8px rgba(255, 255, 255, 0.9),
+        4px 6px 14px rgba(124, 96, 62, 0.25),
+        inset 0 2px 3px rgba(255, 255, 255, 0.72);
+      display: grid;
+      place-items: center;
+      color: #4f3d2b;
+      cursor: pointer;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .nav-item {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 12px;
+      padding: 10px 13px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #54473b;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+    }
+
+    .nav-item:hover {
+      background: rgba(232, 222, 206, 0.55);
+      color: var(--ink);
+    }
+
+    .nav-item.active {
+      background: linear-gradient(180deg, var(--espresso-1), var(--espresso-2) 55%, var(--espresso-3));
+      color: #faf7f2;
+      border-color: rgba(255, 255, 255, 0.08);
+      box-shadow: var(--shadow-espresso);
+    }
+
+    .nav-item svg { flex-shrink: 0; opacity: 0.9; }
+
+    .nav-badge {
+      margin-left: auto;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--coral-bg);
+      color: var(--coral-ink);
+    }
+
+    .nav-item.active .nav-badge {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+
+    .sidebar-bottom {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    /* =====================================================
+       3. MAIN WORKSPACE & TOP BAR
+    ===================================================== */
+    .main-area {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 4px 2px;
+      flex-wrap: wrap;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      background: var(--card);
+      box-shadow: var(--shadow-raised-sm);
+      border-radius: 11px;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .page-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .search-well {
+      flex: 1;
+      min-width: 210px;
+      max-width: 390px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--inset);
+      border: 1px solid rgba(186, 168, 144, 0.35);
+      box-shadow: var(--shadow-inset);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 14px;
+      color: var(--ink-muted);
+    }
+
+    .search-well input {
+      width: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .search-well input::placeholder { color: #9c8f81; }
+
+    .topbar-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill, .admin-pill {
+      height: 40px;
+      padding: 0 15px;
+      border-radius: 12px;
+      background: linear-gradient(160deg, #fcfaf6, #f1ebe1);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: var(--shadow-raised-sm);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #3d3228;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #36b36c;
+      box-shadow: 0 0 0 3px rgba(54, 179, 108, 0.22);
+    }
+
+    .live-dot.paused {
+      background: #d09446;
+      box-shadow: 0 0 0 3px rgba(208, 148, 70, 0.22);
+    }
+
+    /* =====================================================
+       4. CARDS, KPI GRID & BUTTONS
+    ===================================================== */
+    .card {
+      background: linear-gradient(160deg, #fcfaf6 0%, var(--card) 100%);
+      border: 1.25px solid rgba(255, 255, 255, 0.88);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-raised);
+      padding: 20px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .kpi-card {
+      background: linear-gradient(160deg, #fdfbf7 0%, #f5f0e7 100%);
+      border: 1.25px solid rgba(255, 255, 255, 0.9);
+      border-radius: 18px;
+      box-shadow: var(--shadow-raised);
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: transform 0.2s var(--ease), box-shadow 0.2s ease, border-color 0.2s ease;
+      text-align: left;
+    }
+
+    .kpi-card:hover { transform: translateY(-2px); }
+
+    .kpi-card.active {
+      border-color: rgba(74, 55, 42, 0.38);
+      box-shadow: var(--shadow-raised), 0 0 0 2px rgba(74, 55, 42, 0.14);
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-sage { background: var(--sage); box-shadow: inset 0 -1px 2px rgba(0,0,0,0.18); }
+    .dot-amber { background: var(--amber); box-shadow: inset 0 -1px 2px rgba(0,0,0,0.18); }
+    .dot-coral { background: var(--coral); box-shadow: 0 0 0 3px rgba(221, 122, 98, 0.22); }
+
+    .kpi-val {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kpi-sub {
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Buttons & Badges */
+    .btn {
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(1px); }
+
+    .btn-cream {
+      background: linear-gradient(155deg, #fbf8f2, #ebe3d6);
+      color: var(--ink);
+      box-shadow: var(--shadow-raised-sm);
+    }
+
+    .btn-espresso {
+      background: linear-gradient(180deg, var(--espresso-1), var(--espresso-2) 55%, var(--espresso-3));
+      color: #faf7f2;
+      border-color: rgba(255, 255, 255, 0.08);
+      box-shadow: var(--shadow-espresso);
+    }
+
+    .btn-coral {
+      background: linear-gradient(180deg, #e58870, #c85f46);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 5px 12px rgba(182, 78, 52, 0.26);
+    }
+
+    .btn-sage {
+      background: linear-gradient(180deg, #88af91, #61896a);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 5px 12px rgba(72, 118, 82, 0.24);
+    }
+
+    .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 9px; }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .b-approved { background: var(--sage-bg); color: var(--sage-ink); }
+    .b-hold { background: var(--amber-bg); color: var(--amber-ink); }
+    .b-high { background: var(--coral-bg); color: var(--coral-ink); }
+    .b-neutral { background: var(--inset); color: var(--ink-muted); }
+
+    /* =====================================================
+       5. OVERVIEW SPLIT LAYOUT (Stream + Charts)
+    ===================================================== */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(320px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 16.5px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    .tab-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--inset);
+      box-shadow: var(--shadow-inset);
+    }
+
+    .tab-pill {
+      border: none;
+      background: transparent;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .tab-pill.active {
+      background: linear-gradient(180deg, var(--espresso-1), var(--espresso-3));
+      color: #faf7f2;
+      box-shadow: 0 3px 8px rgba(42, 29, 20, 0.24);
+    }
+
+    /* Transaction Stream Rows */
+    .txn-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 540px;
+      overflow-y: auto;
+      padding: 2px 4px 4px 2px;
+    }
+
+    .txn-row {
+      background: linear-gradient(160deg, #fdfbf7, #f5f0e7);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      border-radius: 14px;
+      box-shadow: var(--shadow-raised-sm);
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: 14px minmax(135px, 1.3fr) minmax(90px, 0.85fr) auto auto;
+      align-items: center;
+      gap: 12px;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .txn-row:hover { transform: translateY(-1px); border-color: rgba(154, 134, 108, 0.35); }
+
+    .txn-row.flagged {
+      background: linear-gradient(160deg, #fdf3ef, #f8e9e3);
+      border-color: rgba(221, 122, 98, 0.35);
+    }
+
+    .txn-main-id {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      display: block;
+    }
+    .txn-sub {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .txn-amt {
+      font-size: 13.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    .txn-err {
+      font-size: 11px;
+      color: var(--ink-soft);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .charts-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .chart-box {
+      width: 100%;
+      min-height: 195px;
+    }
+
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      flex-wrap: wrap;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+    /* =====================================================
+       6. TABLES, ANALYTICS, FORMS & VIEW SECTIONS
+    ===================================================== */
+    .view-section { display: none; flex-direction: column; gap: 18px; }
+    .view-section.active { display: flex; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    th {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-soft);
+    }
+    tbody tr:hover { background: rgba(235, 227, 214, 0.35); }
+
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .three-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .control-input {
+      height: 38px;
+      border-radius: 10px;
+      background: var(--inset);
+      border: 1px solid rgba(186, 168, 144, 0.4);
+      box-shadow: var(--shadow-inset);
+      padding: 0 12px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .progress-row { margin-bottom: 14px; }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #463a2f;
+    }
+    .progress-track {
+      height: 11px;
+      border-radius: 999px;
+      background: var(--inset);
+      box-shadow: var(--shadow-inset);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s var(--ease);
+    }
+
+    /* Skeuomorphic switch */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+      gap: 12px;
+    }
+    .switch-row:last-child { border-bottom: none; }
+    .switch-wrap { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+    .switch-wrap input { opacity: 0; width: 0; height: 0; }
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: var(--inset);
+      box-shadow: var(--shadow-inset);
+      cursor: pointer;
+      transition: background 0.22s ease;
+    }
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #ffffff, #e5ddd0);
+      box-shadow: 0 2px 4px rgba(70, 56, 40, 0.25);
+      transition: transform 0.22s var(--ease);
+    }
+    .switch-wrap input:checked + .switch-slider {
+      background: linear-gradient(145deg, var(--espresso-1), var(--espresso-3));
+    }
+    .switch-wrap input:checked + .switch-slider::before {
+      transform: translateX(20px);
+    }
+
+    /* =====================================================
+       7. TRANSACTION DETAILS (VIEW) MODAL
+    ===================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: rgba(38, 30, 22, 0.34);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.show { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 880px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, #fcfaf6 0%, #f4efe6 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      border-radius: 26px;
+      box-shadow: 0 28px 65px rgba(34, 24, 16, 0.28);
+      padding: 24px 26px;
+      animation: modalIn 0.24s var(--ease);
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .modal-title-group { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; }
+    .modal-title-group h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+
+    .close-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: var(--card);
+      box-shadow: var(--shadow-raised-sm);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      color: var(--ink-muted);
+    }
+
+    .modal-body-grid {
+      display: grid;
+      grid-template-columns: 1.06fr 0.94fr;
+      gap: 18px;
+    }
+
+    .inner-panel {
+      background: linear-gradient(160deg, #fdfbf7, #f5f0e7);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 18px;
+      box-shadow: var(--shadow-raised-sm);
+      padding: 18px;
+    }
+    .inner-panel h3 {
+      font-size: 14.5px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .info-row {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      padding: 7px 0;
+      font-size: 12.5px;
+    }
+    .info-label { color: var(--ink-muted); font-weight: 600; }
+    .info-val {
+      background: var(--inset);
+      box-shadow: var(--shadow-inset);
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-weight: 600;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .remarks-box {
+      width: 100%;
+      min-height: 92px;
+      resize: vertical;
+      border-radius: 12px;
+      border: 1px solid rgba(186, 168, 144, 0.4);
+      background: var(--inset);
+      box-shadow: var(--shadow-inset);
+      padding: 10px 12px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .modal-footer {
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .modal-actions-left { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+
+    /* =====================================================
+       8. REAL PAPER-RECEIPT FORENSIC REPORT MODAL
+    ===================================================== */
+    .receipt-card {
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #e9e4db;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.32);
+    }
+
+    .receipt-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .paper-sheet {
+      position: relative;
+      background: #ffffff;
+      color: #161616;
+      border: 1px solid #d2d2d2;
+      padding: 28px 30px;
+      font-family: "Courier New", Courier, monospace;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    .paper-header {
+      text-align: center;
+      border-bottom: 2px double #222222;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+    }
+    .paper-header h2 {
+      font-family: "Plus Jakarta Sans", Arial, sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .paper-header p { font-size: 11.5px; color: #444; margin-top: 3px; }
+    .paper-conf {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 2px 10px;
+      border: 1px solid #222;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .paper-stamp {
+      position: absolute;
+      top: 76px;
+      right: 28px;
+      transform: rotate(-10deg);
+      border: 3px solid #9c341d;
+      color: #9c341d;
+      padding: 5px 14px;
+      font-family: "Plus Jakarta Sans", Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.88;
+      border-radius: 4px;
+    }
+    .paper-stamp.ok { border-color: #1e5e38; color: #1e5e38; }
+    .paper-stamp.hold { border-color: #8a5612; color: #8a5612; }
+
+    .paper-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 14px;
+      font-size: 12px;
+    }
+    .paper-table td {
+      padding: 5px 4px;
+      border-bottom: 1px dashed #cfcfcf;
+      white-space: normal;
+      vertical-align: top;
+    }
+    .paper-table td:first-child { width: 40%; font-weight: 700; color: #333; }
+
+    .paper-section-title {
+      font-family: "Plus Jakarta Sans", Arial, sans-serif;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border-top: 1px solid #222;
+      border-bottom: 1px solid #222;
+      padding: 4px 0;
+      margin: 14px 0 8px;
+    }
+
+    .paper-list { padding-left: 18px; font-size: 11.5px; line-height: 1.55; }
+    .paper-sign {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 18px;
+      padding-top: 10px;
+      border-top: 1px dashed #999;
+      font-size: 11px;
+    }
+    .paper-hash {
+      margin-top: 12px;
+      padding: 7px 9px;
+      background: #f6f6f6;
+      border: 1px solid #dcdcdc;
+      font-size: 10px;
+      word-break: break-all;
+      color: #444;
+    }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 1200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: linear-gradient(180deg, var(--espresso-1), var(--espresso-3));
+      color: #faf7f2;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 26px rgba(34, 24, 16, 0.28);
+      animation: modalIn 0.2s var(--ease);
+    }
+
+    .empty-msg {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--ink-soft);
+      font-size: 13px;
+    }
+
+    /* =====================================================
+       9. RESPONSIVE & PRINT (Crisp A4 Paper Receipt)
+    ===================================================== */
+    @media (max-width: 1120px) {
+      .overview-grid, .modal-body-grid, .two-col { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .three-col { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 820px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .mobile-menu-btn { display: grid; }
+      .sidebar {
+        position: fixed;
+        left: 14px;
+        top: 14px;
+        bottom: 14px;
+        width: 240px;
+        min-height: auto;
+        z-index: 850;
+        transform: translateX(-115%);
+        transition: transform 0.25s var(--ease);
+        overflow-y: auto;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .txn-row { grid-template-columns: 12px 1fr auto; }
+      .txn-err-cell { display: none; }
+    }
+
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .paper-sheet { padding: 18px 14px; }
+      .paper-stamp { position: static; display: inline-block; margin-top: 10px; transform: rotate(-3deg); }
+    }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #receiptModal, #receiptModal .paper-sheet, #receiptModal .paper-sheet * {
+        visibility: visible !important;
+      }
+      #receiptModal {
+        position: fixed !important;
+        inset: 0 !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      .receipt-card {
+        max-width: 100% !important;
+        max-height: none !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+      .receipt-toolbar { display: none !important; }
+      .paper-sheet {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 12mm !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- =================================================
+         LEFT SIDEBAR (No separate Receipts menu item)
+    ================================================= -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div>
+        <div class="brand-emblem" title="Command Center" onclick="switchView('overview')">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M7.5 12h2l1.5-3 2 6 1.5-3h2"/>
+          </svg>
+        </div>
+
+        <nav class="nav-list">
+          <button class="nav-item active" data-view="overview" onclick="switchView('overview')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+            Overview
+          </button>
+          <button class="nav-item" data-view="live" onclick="switchView('live')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48 0a6 6 0 0 1 0-8.49"/></svg>
+            Live Stream
+          </button>
+          <button class="nav-item" data-view="alerts" onclick="switchView('alerts')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            Alert Queue
+            <span class="nav-badge" id="alertNavBadge">0</span>
+          </button>
+          <button class="nav-item" data-view="analytics" onclick="switchView('analytics')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>
+            Analytics
+          </button>
+          <button class="nav-item" data-view="history" onclick="switchView('history')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+            History
+          </button>
+          <button class="nav-item" data-view="customers" onclick="switchView('customers')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
+            Customers
+          </button>
+          <button class="nav-item" data-view="twofa" onclick="switchView('twofa')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            2FA Logs
+          </button>
+          <button class="nav-item" data-view="audit" onclick="switchView('audit')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+            Audit Trail
+          </button>
+          <button class="nav-item" data-view="settings" onclick="switchView('settings')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Settings
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-bottom">
+        <button class="nav-item" data-view="profile" onclick="switchView('profile')">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+          Profile
+        </button>
+      </div>
+    </aside>
+
+    <!-- =================================================
+         MAIN WORKSPACE
+    ================================================= -->
+    <main class="main-area">
+      <!-- Top Header Bar -->
+      <header class="topbar">
+        <button class="mobile-menu-btn" aria-label="Toggle Menu" onclick="document.getElementById('sidebar').classList.toggle('open')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+
+        <h1 class="page-title" id="pageTitle">Command Center</h1>
+
+        <div class="search-well">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="globalSearch" placeholder="Search TXN ID, UPI, merchant..." oninput="handleGlobalSearch(this.value)" />
+        </div>
+
+        <div class="topbar-right">
+          <button class="status-pill" id="liveTogglePill" onclick="toggleLiveSimulation()" title="Toggle preview live status">
+            <span class="live-dot" id="liveDot"></span>
+            <span id="liveText">Live Connected</span>
+          </button>
+
+          <button class="admin-pill" onclick="switchView('profile')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+            <span>Admin</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- VIEW 1: OVERVIEW (Exact Command Center layout) -->
+      <section id="view-overview" class="view-section active">
+        <div class="kpi-grid">
+          <button class="kpi-card active" id="kpi-all" onclick="setStreamFilter('all')">
+            <div class="kpi-top"><span>Total Transactions</span><span class="dot" style="background:var(--champagne-2)"></span></div>
+            <div class="kpi-val" id="kpiTotal">0</div>
+            <div class="kpi-sub">Preview sample records</div>
+          </button>
+
+          <button class="kpi-card" id="kpi-approved" onclick="setStreamFilter('approved')">
+            <div class="kpi-top"><span>Approved</span><span class="dot dot-sage"></span></div>
+            <div class="kpi-val" id="kpiApproved">0</div>
+            <div class="kpi-sub">Cleared below threshold</div>
+          </button>
+
+          <button class="kpi-card" id="kpi-hold" onclick="setStreamFilter('hold')">
+            <div class="kpi-top"><span>Hold &amp; Verify</span><span class="dot dot-amber"></span></div>
+            <div class="kpi-val" id="kpiHold">0</div>
+            <div class="kpi-sub">Awaiting biometric 2FA</div>
+          </button>
+
+          <button class="kpi-card" id="kpi-high" onclick="setStreamFilter('high')">
+            <div class="kpi-top"><span>High Risk</span><span class="dot dot-coral"></span></div>
+            <div class="kpi-val" id="kpiHigh">0</div>
+            <div class="kpi-sub">Flagged / blocked anomalies</div>
+          </button>
+        </div>
+
+        <div class="overview-grid">
+          <!-- Left: Live Transaction Stream -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Live Transaction Stream</h2>
+                <p class="card-sub">Click View on any row for full XAI analysis &amp; downloadable receipt.</p>
+              </div>
+
+              <div class="tab-group" id="overviewFilterTabs">
+                <button class="tab-pill active" data-filter="all" onclick="setStreamFilter('all')">All</button>
+                <button class="tab-pill" data-filter="approved" onclick="setStreamFilter('approved')">Approved</button>
+                <button class="tab-pill" data-filter="hold" onclick="setStreamFilter('hold')">Hold</button>
+                <button class="tab-pill" data-filter="high" onclick="setStreamFilter('high')">High Risk</button>
+              </div>
+            </div>
+
+            <div class="txn-list" id="overviewTxnList"></div>
+          </div>
+
+          <!-- Right: Stacked Charts -->
+          <div class="charts-stack">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Error Score</h2>
+                  <p class="card-sub">Autoencoder MSE vs threshold (<span id="thresholdReadout">1.0347</span>)</p>
+                </div>
+              </div>
+              <div class="chart-box" id="errorChartBox"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Monthly Transactions</h2>
+                  <p class="card-sub" id="monthlySubtitle">Sample monthly count breakdown</p>
+                </div>
+                <div class="tab-group">
+                  <button class="tab-pill active" id="modeCountBtn" onclick="setMonthlyMode('count')">Count</button>
+                  <button class="tab-pill" id="modeAmtBtn" onclick="setMonthlyMode('amount')">Amount</button>
+                </div>
+              </div>
+              <div class="chart-box" id="monthlyChartBox"></div>
+              <div class="chart-legend">
+                <span class="legend-item"><span class="legend-swatch" style="background:var(--sage)"></span>Approved</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:var(--amber)"></span>Hold &amp; Verify</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:var(--coral)"></span>Fraud / Blocked</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: LIVE STREAM -->
+      <section id="view-live" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Real-Time Transaction Monitor</h2>
+              <p class="card-sub">Simulated feed for UI testing — connects to Flask-SocketIO <code>new_transaction</code> later.</p>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-cream btn-sm" id="pauseStreamBtn" onclick="toggleLiveSimulation()">Pause Feed</button>
+              <button class="btn btn-espresso btn-sm" onclick="simulateNewTransaction()">+ Simulate TXN</button>
+            </div>
+          </div>
+          <div class="txn-list" id="liveTxnList" style="max-height:620px;"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: ALERT QUEUE -->
+      <section id="view-alerts" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Priority Alert Queue</h2>
+              <p class="card-sub">Only Hold &amp; Verify and High-Risk / Blocked cases requiring investigator review.</p>
+            </div>
+          </div>
+          <div class="txn-list" id="alertQueueList" style="max-height:620px;"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: ANALYTICS -->
+      <section id="view-analytics" class="view-section">
+        <div class="three-col" id="analyticsSummaryCards"></div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Monthly Fraud, Hold &amp; Approved Breakdown</h2>
+              <p class="card-sub">Switch between transaction counts and value (₹ Lakhs) — preview figures.</p>
+            </div>
+            <div class="tab-group">
+              <button class="tab-pill active" id="anaCountBtn" onclick="setMonthlyMode('count')">Count</button>
+              <button class="tab-pill" id="anaAmtBtn" onclick="setMonthlyMode('amount')">Amount (₹)</button>
+            </div>
+          </div>
+          <div class="chart-box" id="analyticsMonthlyBox" style="min-height:250px;"></div>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:14px;">Channel &amp; UPI Risk Split</h2>
+            <div id="channelBars"></div>
+          </div>
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:14px;">Peak Fraud Hours (IST)</h2>
+            <div class="chart-box" id="peakHoursBox"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: HISTORY -->
+      <section id="view-history" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Complete Transaction History</h2>
+              <p class="card-sub">Filter by status, payment channel, or search ID/UPI/merchant.</p>
+            </div>
+            <button class="btn btn-espresso btn-sm" onclick="exportHistoryCsv()">Export CSV</button>
+          </div>
+          <div class="filter-bar">
+            <input class="control-input" id="histSearch" placeholder="Search TXN, UTR, UPI..." oninput="renderHistoryTable()" />
+            <select class="control-input" id="histStatus" onchange="renderHistoryTable()">
+              <option value="all">All Statuses</option>
+              <option value="Approved">Approved</option>
+              <option value="Hold & Verify">Hold &amp; Verify</option>
+              <option value="Blocked">Blocked</option>
+            </select>
+            <select class="control-input" id="histChannel" onchange="renderHistoryTable()">
+              <option value="all">All Channels</option>
+              <option value="UPI">UPI</option>
+              <option value="Card">Card</option>
+              <option value="Net Banking">Net Banking</option>
+              <option value="IMPS">IMPS</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>TXN ID</th>
+                  <th>Customer</th>
+                  <th>Merchant / UPI</th>
+                  <th>Channel</th>
+                  <th>Amount</th>
+                  <th>Error</th>
+                  <th>Risk</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: CUSTOMERS -->
+      <section id="view-customers" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Customers &amp; Registered Devices</h2>
+              <p class="card-sub">Maps to <code>/api/customers/&lt;id&gt;</code> &amp; device enrollment records.</p>
+            </div>
+          </div>
+          <div class="two-col" id="customersGrid"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 7: 2FA LOGS -->
+      <section id="view-twofa" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Biometric 2FA Verification Logs</h2>
+              <p class="card-sub">Tracks Android BiometricPrompt triggers &amp; outcomes.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Verification ID</th>
+                  <th>TXN ID</th>
+                  <th>Customer</th>
+                  <th>Method</th>
+                  <th>Status</th>
+                  <th>Response</th>
+                  <th>Quick Preview Action</th>
+                </tr>
+              </thead>
+              <tbody id="twoFaTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 8: AUDIT TRAIL -->
+      <section id="view-audit" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Read-Only Audit Trail</h2>
+              <p class="card-sub">Every review decision, report export, and threshold change is recorded here.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Timestamp (IST)</th>
+                  <th>Actor</th>
+                  <th>Action</th>
+                  <th>Target</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="auditTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 9: SETTINGS -->
+      <section id="view-settings" class="view-section">
+        <div class="two-col">
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:6px;">Autoencoder Threshold Control</h2>
+            <p class="card-sub" style="margin-bottom:18px;">Adjust anomaly cutoff (updates the dashed line in Error Score chart).</p>
+
+            <div class="info-row" style="grid-template-columns: 1fr auto;">
+              <span class="info-label">Current MSE Threshold</span>
+              <strong id="sliderValueLabel" style="font-size:18px;font-variant-numeric:tabular-nums;">1.0347</strong>
+            </div>
+
+            <input type="range" id="thresholdSlider" min="0.50" max="1.80" step="0.01" value="1.03" style="width:100%;margin:14px 0 18px;accent-color:#3a2a1e;" oninput="previewThreshold(this.value)" />
+
+            <button class="btn btn-espresso" onclick="saveThreshold()">Apply Threshold</button>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:10px;">Security &amp; Detection Controls</h2>
+            <div class="switch-row">
+              <div><strong style="font-size:13px;">Auto-Hold High Risk</strong><div class="card-sub">Automatically set status to Hold &amp; Verify</div></div>
+              <label class="switch-wrap"><input type="checkbox" checked /><span class="switch-slider"></span></label>
+            </div>
+            <div class="switch-row">
+              <div><strong style="font-size:13px;">Biometric 2FA Prompt</strong><div class="card-sub">Trigger Android BiometricPrompt verification</div></div>
+              <label class="switch-wrap"><input type="checkbox" checked /><span class="switch-slider"></span></label>
+            </div>
+            <div class="switch-row">
+              <div><strong style="font-size:13px;">Impossible Travel Alert</strong><div class="card-sub">Flag large geo-distance jumps between payments</div></div>
+              <label class="switch-wrap"><input type="checkbox" checked /><span class="switch-slider"></span></label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 10: PROFILE -->
+      <section id="view-profile" class="view-section">
+        <div class="two-col">
+          <div class="card">
+            <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
+              <div class="brand-emblem" style="margin:0;width:64px;height:64px;font-weight:800;font-size:20px;">FI</div>
+              <div>
+                <h2 class="card-title">Forensic Investigator</h2>
+                <p class="card-sub">Employee ID: INV-2041 · Fraud Investigation Desk</p>
+              </div>
+            </div>
+            <div class="info-row"><span class="info-label">Role</span><div class="info-val">Senior Analyst (Preview)</div></div>
+            <div class="info-row"><span class="info-label">Shift Window</span><div class="info-val">Active Session · IST</div></div>
+            <div class="info-row"><span class="info-label">Branch / Unit</span><div class="info-val">Central Payment Security</div></div>
+            <div style="margin-top:20px;">
+              <a href="login.html" class="btn btn-espresso" style="text-decoration:none;">Sign Out to Login</a>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:12px;">Session Review Summary</h2>
+            <div class="kpi-grid" style="grid-template-columns: repeat(2, 1fr);">
+              <div class="inner-panel">
+                <div class="card-sub">Actions Taken</div>
+                <div style="font-size:24px;font-weight:800;margin-top:4px;" id="profileActionsCount">0</div>
+              </div>
+              <div class="inner-panel">
+                <div class="card-sub">Open High Risk</div>
+                <div style="font-size:24px;font-weight:800;margin-top:4px;" id="profileOpenAlerts">0</div>
+              </div>
+            </div>
+            <p class="card-sub" style="margin-top:16px;">Preview Mode: Real investigator credentials, RBAC, and logout will wire to Flask session auth once UI is approved.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================================================
+       MODAL 1: TRANSACTION DETAILS (VIEW) + XAI + ACTIONS
+  =================================================== -->
+  <div class="modal-overlay" id="txnModal" onclick="closeTxnModal()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2>Transaction Details</h2>
+          <span class="pill-badge b-high" id="modalRiskBadge">High Risk</span>
+          <span class="pill-badge b-neutral" id="modalStatusBadge">Hold &amp; Verify</span>
+        </div>
+        <button class="close-btn" aria-label="Close modal" onclick="closeTxnModal()">×</button>
+      </div>
+
+      <div class="modal-body-grid">
+        <!-- Left: Payment & Device Info -->
+        <div class="inner-panel">
+          <h3>Payment &amp; Device Info</h3>
+          <div id="modalInfoRows"></div>
+        </div>
+
+        <!-- Right: XAI Breakdown + Remarks -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="inner-panel">
+            <h3>XAI Breakdown</h3>
+            <p class="card-sub" id="modalErrorMeta" style="margin-bottom:14px;"></p>
+            <div id="modalXaiBars"></div>
+          </div>
+
+          <div class="inner-panel">
+            <h3>Baseline Comparison</h3>
+            <div id="modalBaseline" style="font-size:12.5px;line-height:1.6;color:#4a3d32;"></div>
+          </div>
+
+          <div class="inner-panel">
+            <h3>Investigator Remarks</h3>
+            <textarea class="remarks-box" id="modalRemarks" placeholder="Enter investigation note or reason before approving/blocking..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="modal-actions-left">
+          <button class="btn btn-cream" onclick="applyDecision('Approved')">Approve</button>
+          <button class="btn btn-cream" onclick="applyDecision('Hold & Verify')">Hold &amp; Verify</button>
+          <button class="btn btn-coral" onclick="applyDecision('Blocked')">Block</button>
+        </div>
+
+        <button class="btn btn-espresso" onclick="openReceiptModal()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download Report
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================
+       MODAL 2: REAL PAPER-RECEIPT FORENSIC PDF VIEW
+  =================================================== -->
+  <div class="modal-overlay" id="receiptModal" onclick="closeReceiptModal()">
+    <div class="receipt-card" onclick="event.stopPropagation()">
+      <div class="receipt-toolbar">
+        <strong style="font-size:14px;">Forensic Receipt Preview</strong>
+        <div class="row-actions">
+          <button class="btn btn-cream btn-sm" onclick="closeReceiptModal()">Close</button>
+          <button class="btn btn-espresso btn-sm" onclick="printReceipt()">Print / Save as PDF</button>
+        </div>
+      </div>
+      <div class="paper-sheet" id="receiptPaperContent"></div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script>
+    /* =====================================================
+       CLEAN DATA BLOCK (Swap with Flask APIs later)
+    ===================================================== */
+    let currentThreshold = 1.0347;
+    let currentView = "overview";
+    let streamFilter = "all";
+    let monthlyMode = "count";
+    let liveActive = true;
+    let activeTxnId = null;
+    let sessionActionCount = 0;
+
+    let txns = [
+      {
+        id: "TXN-10001-009",
+        utr: "400219883412",
+        customerId: "CUST-1042",
+        customerName: "Rohan Kulkarni",
+        merchant: "ElectroMart Online",
+        category: "Electronics",
+        merchantVerified: false,
+        upiHandle: "electromart99@ybl",
+        channel: "UPI",
+        device: "Unknown Android 14 (SM-S918)",
+        deviceTrusted: false,
+        ip: "103.214.48.92 (Proxy)",
+        ipRisk: 0.87,
+        location: "Noida, UP",
+        geoDistance: "1,380 km from last txn",
+        time: "02 Jan 2027, 02:18 AM IST",
+        amount: 48500,
+        error: 1.6240,
+        risk: "High",
+        status: "Hold & Verify",
+        twoFaStatus: "PENDING",
+        twoFaTime: "Awaiting response",
+        xai: [
+          { label: "Amount Spike", pct: 86, color: "#dd7a62" },
+          { label: "New Device", pct: 69, color: "#dfb478" },
+          { label: "Odd Hour (2:18 AM)", pct: 54, color: "#e09579" }
+        ],
+        baseline: { avgAmt: 3200, city: "Pune, MH", hour: "10 AM – 8 PM" },
+        remarks: ""
+      },
+      {
+        id: "TXN-10001-008",
+        utr: "400219883301",
+        customerId: "CUST-1018",
+        customerName: "Sneha Deshmukh",
+        merchant: "Metro Fresh Mart",
+        category: "Grocery",
+        merchantVerified: true,
+        upiHandle: "metrofresh@okicici",
+        channel: "UPI",
+        device: "iPhone 15 (Trusted)",
+        deviceTrusted: true,
+        ip: "49.36.112.14",
+        ipRisk: 0.11,
+        location: "Mumbai, MH",
+        geoDistance: "3 km from last txn",
+        time: "02 Jan 2027, 01:54 AM IST",
+        amount: 1480,
+        error: 0.3120,
+        risk: "Low",
+        status: "Approved",
+        twoFaStatus: "NOT REQUIRED",
+        twoFaTime: "—",
+        xai: [
+          { label: "Amount Pattern", pct: 18, color: "#7ea387" },
+          { label: "Trusted Device", pct: 12, color: "#7ea387" },
+          { label: "IP Reputation", pct: 10, color: "#7ea387" }
+        ],
+        baseline: { avgAmt: 1650, city: "Mumbai, MH", hour: "8 AM – 10 PM" },
+        remarks: "Matches regular grocery spending profile."
+      },
+      {
+        id: "TXN-10001-007",
+        utr: "400219882940",
+        customerId: "CUST-1089",
+        customerName: "Imran Shaikh",
+        merchant: "GlobalFx Wallet",
+        category: "Wallet Top-up",
+        merchantVerified: false,
+        upiHandle: "globalfx.pay@paytm",
+        channel: "Card",
+        device: "Windows Chrome (Emulator flag)",
+        deviceTrusted: false,
+        ip: "185.220.101.4 (VPN)",
+        ipRisk: 0.94,
+        location: "Bengaluru, KA",
+        geoDistance: "840 km from last txn",
+        time: "02 Jan 2027, 01:36 AM IST",
+        amount: 92000,
+        error: 1.8815,
+        risk: "High",
+        status: "Blocked",
+        twoFaStatus: "FAILED",
+        twoFaTime: "Denied after 14s",
+        xai: [
+          { label: "High IP / VPN Risk", pct: 92, color: "#dd7a62" },
+          { label: "Amount Deviation", pct: 81, color: "#dd7a62" },
+          { label: "Unverified Merchant", pct: 63, color: "#dfb478" }
+        ],
+        baseline: { avgAmt: 4800, city: "Hyderabad, TS", hour: "9 AM – 9 PM" },
+        remarks: "Blocked automatically after biometric 2FA failure & VPN detection."
+      },
+      {
+        id: "TXN-10001-006",
+        utr: "400219882711",
+        customerId: "CUST-1042",
+        customerName: "Rohan Kulkarni",
+        merchant: "Skyline Travels",
+        category: "Travel",
+        merchantVerified: true,
+        upiHandle: "skyline@okhdfcbank",
+        channel: "Net Banking",
+        device: "Pixel 8 (Trusted)",
+        deviceTrusted: true,
+        ip: "106.215.17.88",
+        ipRisk: 0.19,
+        location: "Pune, MH",
+        geoDistance: "6 km from last txn",
+        time: "01 Jan 2027, 11:12 PM IST",
+        amount: 14650,
+        error: 0.7420,
+        risk: "Low",
+        status: "Approved",
+        twoFaStatus: "NOT REQUIRED",
+        twoFaTime: "—",
+        xai: [
+          { label: "Amount Pattern", pct: 39, color: "#dfb478" },
+          { label: "Device Trust", pct: 15, color: "#7ea387" },
+          { label: "Geo Consistency", pct: 12, color: "#7ea387" }
+        ],
+        baseline: { avgAmt: 3200, city: "Pune, MH", hour: "10 AM – 8 PM" },
+        remarks: ""
+      },
+      {
+        id: "TXN-10001-005",
+        utr: "400219882509",
+        customerId: "CUST-1103",
+        customerName: "Ananya Iyer",
+        merchant: "QuickGold Vault",
+        category: "Digital Gold",
+        merchantVerified: false,
+        upiHandle: "qgold@ybl",
+        channel: "UPI",
+        device: "OnePlus 12 (New)",
+        deviceTrusted: false,
+        ip: "117.194.22.10",
+        ipRisk: 0.71,
+        location: "Delhi, NCR",
+        geoDistance: "1,150 km from last txn",
+        time: "01 Jan 2027, 10:41 PM IST",
+        amount: 34900,
+        error: 1.2480,
+        risk: "High",
+        status: "Hold & Verify",
+        twoFaStatus: "PENDING",
+        twoFaTime: "Sent 11 min ago",
+        xai: [
+          { label: "Geo Distance Jump", pct: 74, color: "#dd7a62" },
+          { label: "New Device", pct: 62, color: "#dfb478" },
+          { label: "Merchant Risk", pct: 48, color: "#e09579" }
+        ],
+        baseline: { avgAmt: 2400, city: "Chennai, TN", hour: "10 AM – 7 PM" },
+        remarks: ""
+      },
+      {
+        id: "TXN-10001-004",
+        utr: "400219882204",
+        customerId: "CUST-1025",
+        customerName: "Vikram Patel",
+        merchant: "CityFuel Station",
+        category: "Fuel",
+        merchantVerified: true,
+        upiHandle: "cityfuel@okaxis",
+        channel: "Card",
+        device: "POS Terminal #418",
+        deviceTrusted: true,
+        ip: "— (In-person EMV)",
+        ipRisk: 0.05,
+        location: "Ahmedabad, GJ",
+        geoDistance: "4 km from last txn",
+        time: "01 Jan 2027, 08:25 PM IST",
+        amount: 2100,
+        error: 0.2180,
+        risk: "Low",
+        status: "Approved",
+        twoFaStatus: "NOT REQUIRED",
+        twoFaTime: "—",
+        xai: [
+          { label: "EMV Verified", pct: 10, color: "#7ea387" },
+          { label: "Regular Merchant", pct: 14, color: "#7ea387" },
+          { label: "Amount Pattern", pct: 12, color: "#7ea387" }
+        ],
+        baseline: { avgAmt: 2500, city: "Ahmedabad, GJ", hour: "8 AM – 9 PM" },
+        remarks: ""
+      },
+      {
+        id: "TXN-10001-003",
+        utr: "400219881990",
+        customerId: "CUST-1071",
+        customerName: "Priya Nair",
+        merchant: "Apex Electronics",
+        category: "Electronics",
+        merchantVerified: true,
+        upiHandle: "apexelec@okicici",
+        channel: "IMPS",
+        device: "MacBook Safari (Trusted)",
+        deviceTrusted: true,
+        ip: "122.171.88.41",
+        ipRisk: 0.28,
+        location: "Kochi, KL",
+        geoDistance: "2 km from last txn",
+        time: "01 Jan 2027, 06:10 PM IST",
+        amount: 27400,
+        error: 0.8920,
+        risk: "Low",
+        status: "Approved",
+        twoFaStatus: "APPROVED",
+        twoFaTime: "Verified in 6s",
+        xai: [
+          { label: "Amount Deviation", pct: 46, color: "#dfb478" },
+          { label: "Trusted Device", pct: 14, color: "#7ea387" },
+          { label: "Normal Hour", pct: 10, color: "#7ea387" }
+        ],
+        baseline: { avgAmt: 6500, city: "Kochi, KL", hour: "10 AM – 9 PM" },
+        remarks: "Verified via customer biometric confirmation."
+      }
+    ];
+
+    const monthlyData = [
+      { m: "Jan", approved: 320, hold: 42, fraud: 18, amtApproved: 18.4, amtHold: 6.2, amtFraud: 4.1 },
+      { m: "Feb", approved: 345, hold: 38, fraud: 14, amtApproved: 19.2, amtHold: 5.1, amtFraud: 3.0 },
+      { m: "Mar", approved: 410, hold: 56, fraud: 24, amtApproved: 23.6, amtHold: 8.4, amtFraud: 5.8 },
+      { m: "Apr", approved: 368, hold: 44, fraud: 17, amtApproved: 21.0, amtHold: 5.9, amtFraud: 3.6 },
+      { m: "May", approved: 392, hold: 48, fraud: 21, amtApproved: 22.8, amtHold: 6.7, amtFraud: 4.5 },
+      { m: "Jun", approved: 430, hold: 61, fraud: 29, amtApproved: 25.4, amtHold: 9.2, amtFraud: 7.3 },
+      { m: "Jul", approved: 405, hold: 49, fraud: 20, amtApproved: 24.1, amtHold: 6.8, amtFraud: 4.2 },
+      { m: "Aug", approved: 465, hold: 58, fraud: 25, amtApproved: 27.6, amtHold: 8.5, amtFraud: 5.9 },
+      { m: "Sep", approved: 440, hold: 52, fraud: 22, amtApproved: 26.0, amtHold: 7.4, amtFraud: 4.9 },
+      { m: "Oct", approved: 510, hold: 68, fraud: 32, amtApproved: 31.2, amtHold: 10.6, amtFraud: 8.4 },
+      { m: "Nov", approved: 488, hold: 63, fraud: 27, amtApproved: 29.8, amtHold: 9.5, amtFraud: 6.7 },
+      { m: "Dec", approved: 540, hold: 74, fraud: 35, amtApproved: 34.5, amtHold: 11.8, amtFraud: 9.2 }
+    ];
+
+    const customerProfiles = [
+      { id: "CUST-1042", name: "Rohan Kulkarni", city: "Pune, MH", acct: "XXXX-4821", devices: ["Pixel 8 (Trusted)", "Unknown SM-S918 (Flagged)"] },
+      { id: "CUST-1018", name: "Sneha Deshmukh", city: "Mumbai, MH", acct: "XXXX-9014", devices: ["iPhone 15 (Trusted)"] },
+      { id: "CUST-1089", name: "Imran Shaikh", city: "Hyderabad, TS", acct: "XXXX-3310", devices: ["Galaxy A54 (Trusted)", "Win Chrome Emulator (Blocked)"] },
+      { id: "CUST-1103", name: "Ananya Iyer", city: "Chennai, TN", acct: "XXXX-7742", devices: ["OnePlus 12 (Unverified)"] }
+    ];
+
+    const auditLogs = [
+      { time: "02 Jan 2027, 01:37 AM", actor: "System AI", action: "AUTO_BLOCK", target: "TXN-10001-007", detail: "Blocked after 2FA failure (MSE 1.8815)" },
+      { time: "02 Jan 2027, 02:18 AM", actor: "System AI", action: "HOLD_TRIGGER", target: "TXN-10001-009", detail: "Placed on Hold & Verify (MSE 1.6240)" },
+      { time: "01 Jan 2027, 06:10 PM", actor: "INV-2041", action: "APPROVED", target: "TXN-10001-003", detail: "Biometric 2FA verified in 6s" }
+    ];
+
+    /* =====================================================
+       HELPERS
+    ===================================================== */
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function formatINR(num) {
+      return "₹" + Number(num || 0).toLocaleString("en-IN");
+    }
+
+    function nowIST() {
+      return new Date().toLocaleString("en-IN", {
+        day: "2-digit", month: "short", year: "numeric",
+        hour: "2-digit", minute: "2-digit", hour12: true,
+        timeZone: "Asia/Kolkata"
+      }) + " IST";
+    }
+
+    function toast(msg) {
+      const wrap = document.getElementById("toastWrap");
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 220); }, 2800);
+    }
+
+    function statusBadgeClass(status) {
+      if (status === "Approved") return "b-approved";
+      if (status === "Hold & Verify") return "b-hold";
+      return "b-high";
+    }
+
+    function dotClass(txn) {
+      if (txn.status === "Approved") return "dot-sage";
+      if (txn.status === "Hold & Verify") return "dot-amber";
+      return "dot-coral";
+    }
+
+    /* =====================================================
+       NAVIGATION & SEARCH
+    ===================================================== */
+    const viewTitles = {
+      overview: "Command Center",
+      live: "Live Transaction Stream",
+      alerts: "Alert Queue",
+      analytics: "Monthly Analytics",
+      history: "Transaction History",
+      customers: "Customers & Devices",
+      twofa: "Biometric 2FA Logs",
+      audit: "Audit Trail",
+      settings: "System Settings",
+      profile: "Investigator Profile"
+    };
+
+    function switchView(view) {
+      currentView = view;
+      document.querySelectorAll(".view-section").forEach((s) => s.classList.remove("active"));
+      document.getElementById("view-" + view)?.classList.add("active");
+      document.querySelectorAll(".nav-item").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.view === view);
+      });
+      document.getElementById("pageTitle").textContent = viewTitles[view] || "Command Center";
+      document.getElementById("sidebar").classList.remove("open");
+
+      if (view === "analytics") renderAnalyticsView();
+      if (view === "history") renderHistoryTable();
+      if (view === "customers") renderCustomersView();
+      if (view === "twofa") renderTwoFaView();
+      if (view === "audit") renderAuditView();
+      if (view === "profile") updateProfileCounters();
+    }
+
+    function handleGlobalSearch(q) {
+      renderOverviewStream(q);
+      if (currentView === "history") {
+        document.getElementById("histSearch").value = q;
+        renderHistoryTable();
+      }
+    }
+
+    /* =====================================================
+       KPIs & STREAM RENDERING
+    ===================================================== */
+    function updateKPIs() {
+      const total = txns.length;
+      const approved = txns.filter((t) => t.status === "Approved").length;
+      const hold = txns.filter((t) => t.status === "Hold & Verify").length;
+      const high = txns.filter((t) => t.risk === "High" || t.status === "Blocked").length;
+
+      document.getElementById("kpiTotal").textContent = total.toLocaleString("en-IN");
+      document.getElementById("kpiApproved").textContent = approved.toLocaleString("en-IN");
+      document.getElementById("kpiHold").textContent = hold.toLocaleString("en-IN");
+      document.getElementById("kpiHigh").textContent = high.toLocaleString("en-IN");
+      document.getElementById("alertNavBadge").textContent = txns.filter((t) => t.status !== "Approved").length;
+      updateProfileCounters();
+    }
+
+    function updateProfileCounters() {
+      const actEl = document.getElementById("profileActionsCount");
+      const openEl = document.getElementById("profileOpenAlerts");
+      if (actEl) actEl.textContent = sessionActionCount;
+      if (openEl) openEl.textContent = txns.filter((t) => t.status === "Hold & Verify" || t.status === "Blocked").length;
+    }
+
+    function setStreamFilter(filter) {
+      streamFilter = filter;
+      document.querySelectorAll("#overviewFilterTabs .tab-pill").forEach((p) => {
+        p.classList.toggle("active", p.dataset.filter === filter);
+      });
+      ["all", "approved", "hold", "high"].forEach((k) => {
+        document.getElementById("kpi-" + k)?.classList.toggle("active", k === filter);
+      });
+      renderOverviewStream(document.getElementById("globalSearch").value);
+    }
+
+    function createTxnRowHtml(t) {
+      const flaggedClass = t.risk === "High" || t.status === "Blocked" ? "flagged" : "";
+      const verifyBtn = t.status === "Hold & Verify"
+        ? `<button class="btn btn-cream btn-sm" onclick="quickTrigger2FA('${escapeHtml(t.id)}')">Verify</button>`
+        : "";
+      return `
+        <div class="txn-row ${flaggedClass}">
+          <span class="dot ${dotClass(t)}"></span>
+          <div style="min-width:0;">
+            <span class="txn-main-id">${escapeHtml(t.id)}</span>
+            <div class="txn-sub">${escapeHtml(t.merchant)} · ${escapeHtml(t.channel)} · ${escapeHtml(t.location)}</div>
+          </div>
+          <div class="txn-err-cell">
+            <div class="txn-amt">${formatINR(t.amount)}</div>
+            <div class="txn-err">MSE ${Number(t.error).toFixed(3)}</div>
+          </div>
+          <span class="pill-badge ${statusBadgeClass(t.status)}">${escapeHtml(t.status)}</span>
+          <div class="row-actions">
+            <button class="btn btn-espresso btn-sm" onclick="openTxnModal('${escapeHtml(t.id)}')">View</button>
+            ${verifyBtn}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderOverviewStream(searchQuery = "") {
+      const q = (searchQuery || "").trim().toLowerCase();
+      const filtered = txns.filter((t) => {
+        if (streamFilter === "approved" && t.status !== "Approved") return false;
+        if (streamFilter === "hold" && t.status !== "Hold & Verify") return false;
+        if (streamFilter === "high" && t.risk !== "High" && t.status !== "Blocked") return false;
+        if (q) {
+          const hay = `${t.id} ${t.merchant} ${t.upiHandle} ${t.customerName} ${t.location}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const el = document.getElementById("overviewTxnList");
+      el.innerHTML = filtered.length
+        ? filtered.map(createTxnRowHtml).join("")
+        : `<div class="empty-msg">No transactions match this filter.</div>`;
+
+      document.getElementById("liveTxnList").innerHTML = txns.map(createTxnRowHtml).join("");
+      const alerts = txns.filter((t) => t.status !== "Approved" || t.risk === "High");
+      document.getElementById("alertQueueList").innerHTML = alerts.length
+        ? alerts.map(createTxnRowHtml).join("")
+        : `<div class="empty-msg">No pending alerts right now.</div>`;
+    }
+
+    /* =====================================================
+       INLINE SVG CHARTS (Zero CDN needed · Works offline!)
+    ===================================================== */
+    function renderErrorScoreChart() {
+      const box = document.getElementById("errorChartBox");
+      document.getElementById("thresholdReadout").textContent = currentThreshold.toFixed(4);
+      const pts = [...txns].reverse().slice(-10);
+      const W = 440, H = 185, padL = 18, padR = 18, padT = 20, padB = 26;
+      const maxVal = Math.max(2.1, currentThreshold + 0.4, ...pts.map((p) => p.error));
+      const stepX = (W - padL - padR) / Math.max(1, pts.length - 1);
+      const yFor = (v) => padT + (1 - v / maxVal) * (H - padT - padB);
+
+      const coords = pts.map((p, i) => ({ x: padL + i * stepX, y: yFor(p.error), t: p }));
+      let lineD = `M ${coords[0].x} ${coords[0].y}`;
+      for (let i = 1; i < coords.length; i++) {
+        const cx = (coords[i - 1].x + coords[i].x) / 2;
+        lineD += ` C ${cx} ${coords[i - 1].y}, ${cx} ${coords[i].y}, ${coords[i].x} ${coords[i].y}`;
+      }
+      const areaD = `${lineD} L ${coords[coords.length - 1].x} ${H - padB} L ${coords[0].x} ${H - padB} Z`;
+      const thY = yFor(currentThreshold);
+
+      const spikes = coords.map((c) => {
+        const isHigh = c.t.error > currentThreshold;
+        if (isHigh) {
+          return `<circle cx="${c.x}" cy="${c.y}" r="11" fill="rgba(221,122,98,0.18)"/>
+                  <circle cx="${c.x}" cy="${c.y}" r="4.8" fill="#dd7a62" stroke="#ffffff" stroke-width="1.5">
+                    <title>${escapeHtml(c.t.id)} · MSE ${c.t.error.toFixed(4)}</title>
+                  </circle>`;
+        }
+        return `<circle cx="${c.x}" cy="${c.y}" r="3.2" fill="#8b7359"><title>${escapeHtml(c.t.id)} · MSE ${c.t.error.toFixed(4)}</title></circle>`;
+      }).join("");
+
+      box.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" aria-label="Reconstruction Error Score Chart">
+          <defs>
+            <linearGradient id="errArea" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#c9a57e" stop-opacity="0.34"/>
+              <stop offset="100%" stop-color="#c9a57e" stop-opacity="0.02"/>
+            </linearGradient>
+          </defs>
+          <line x1="${padL}" y1="${yFor(maxVal * 0.33)}" x2="${W - padR}" y2="${yFor(maxVal * 0.33)}" stroke="#e9e2d6" stroke-width="1"/>
+          <line x1="${padL}" y1="${yFor(maxVal * 0.66)}" x2="${W - padR}" y2="${yFor(maxVal * 0.66)}" stroke="#e9e2d6" stroke-width="1"/>
+          <path d="${areaD}" fill="url(#errArea)"/>
+          <line x1="${padL}" y1="${thY}" x2="${W - padR}" y2="${thY}" stroke="#9c8976" stroke-dasharray="5 5" stroke-width="1.3"/>
+          <text x="${W - padR}" y="${Math.max(12, thY - 5)}" text-anchor="end" font-size="10" fill="#7c6c5a" font-weight="600">Threshold ${currentThreshold.toFixed(2)}</text>
+          <path d="${lineD}" fill="none" stroke="#8c7155" stroke-width="2.4" stroke-linecap="round"/>
+          ${spikes}
+        </svg>
+      `;
+    }
+
+    function buildMonthlySvg(height = 195) {
+      const W = 500, H = height, padL = 16, padR = 12, padT = 14, padB = 26;
+      const isAmt = monthlyMode === "amount";
+      const totals = monthlyData.map((d) => isAmt
+        ? d.amtApproved + d.amtHold + d.amtFraud
+        : d.approved + d.hold + d.fraud);
+      const maxT = Math.max(...totals) * 1.12;
+      const slot = (W - padL - padR) / monthlyData.length;
+      const bw = slot * 0.56;
+      const plotH = H - padT - padB;
+
+      const bars = monthlyData.map((d, i) => {
+        const a = isAmt ? d.amtApproved : d.approved;
+        const h = isAmt ? d.amtHold : d.hold;
+        const f = isAmt ? d.amtFraud : d.fraud;
+        const hA = (a / maxT) * plotH;
+        const hH = (h / maxT) * plotH;
+        const hF = (f / maxT) * plotH;
+        const x = padL + i * slot + (slot - bw) / 2;
+        const yA = H - padB - hA;
+        const yH = yA - hH;
+        const yF = yH - hF;
+        const unit = isAmt ? "L" : "";
+        return `
+          <g>
+            <title>${d.m}: Approved ${a}${unit}, Hold ${h}${unit}, Fraud ${f}${unit}</title>
+            <rect x="${x}" y="${yA}" width="${bw}" height="${hA}" rx="3" fill="#7ea387"/>
+            <rect x="${x}" y="${yH}" width="${bw}" height="${hH}" rx="2" fill="#dfb478"/>
+            <rect x="${x}" y="${yF}" width="${bw}" height="${hF}" rx="3" fill="#dd7a62"/>
+            <text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#7c6f62" font-weight="600">${d.m}</text>
+          </g>
+        `;
+      }).join("");
+
+      return `
+        <svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" aria-label="Monthly Transactions Stacked Bar Chart">
+          <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#e3dacb" stroke-width="1"/>
+          <line x1="${padL}" y1="${padT + plotH * 0.5}" x2="${W - padR}" y2="${padT + plotH * 0.5}" stroke="#efe8dc" stroke-width="1"/>
+          ${bars}
+        </svg>
+      `;
+    }
+
+    function setMonthlyMode(mode) {
+      monthlyMode = mode;
+      ["modeCountBtn", "anaCountBtn"].forEach((id) => document.getElementById(id)?.classList.toggle("active", mode === "count"));
+      ["modeAmtBtn", "anaAmtBtn"].forEach((id) => document.getElementById(id)?.classList.toggle("active", mode === "amount"));
+      document.getElementById("monthlySubtitle").textContent = mode === "count"
+        ? "Sample monthly transaction count"
+        : "Sample monthly volume (₹ Lakhs)";
+      document.getElementById("monthlyChartBox").innerHTML = buildMonthlySvg(190);
+      const anaBox = document.getElementById("analyticsMonthlyBox");
+      if (anaBox) anaBox.innerHTML = buildMonthlySvg(240);
+    }
+
+    /* =====================================================
+       LIVE SIMULATION
+    ===================================================== */
+    function toggleLiveSimulation() {
+      liveActive = !liveActive;
+      document.getElementById("liveDot").classList.toggle("paused", !liveActive);
+      document.getElementById("liveText").textContent = liveActive ? "Live Connected" : "Feed Paused";
+      document.getElementById("pauseStreamBtn").textContent = liveActive ? "Pause Feed" : "Resume Feed";
+      toast(liveActive ? "Live preview feed resumed." : "Live preview feed paused.");
+    }
+
+    function simulateNewTransaction() {
+      const n = 10 + txns.length;
+      const isRisk = Math.random() > 0.45;
+      const newTxn = {
+        id: "TXN-10001-0" + n,
+        utr: "40021988" + Math.floor(1000 + Math.random() * 8999),
+        customerId: isRisk ? "CUST-1042" : "CUST-1018",
+        customerName: isRisk ? "Rohan Kulkarni" : "Sneha Deshmukh",
+        merchant: isRisk ? "FastCrypto Hub" : "DailyBasket Mart",
+        category: isRisk ? "Digital Assets" : "Grocery",
+        merchantVerified: !isRisk,
+        upiHandle: isRisk ? "fastcrypto@ybl" : "dailybasket@okicici",
+        channel: isRisk ? "UPI" : "Card",
+        device: isRisk ? "Unknown Android Device" : "iPhone 15 (Trusted)",
+        deviceTrusted: !isRisk,
+        ip: isRisk ? "194.26.135.21 (Proxy)" : "49.36.112.14",
+        ipRisk: isRisk ? 0.89 : 0.09,
+        location: isRisk ? "Jaipur, RJ" : "Mumbai, MH",
+        geoDistance: isRisk ? "920 km from last txn" : "2 km from last txn",
+        time: nowIST(),
+        amount: isRisk ? 62000 : 1240,
+        error: isRisk ? Number((currentThreshold + 0.35 + Math.random() * 0.45).toFixed(4)) : Number((0.2 + Math.random() * 0.35).toFixed(4)),
+        risk: isRisk ? "High" : "Low",
+        status: isRisk ? "Hold & Verify" : "Approved",
+        twoFaStatus: isRisk ? "PENDING" : "NOT REQUIRED",
+        twoFaTime: isRisk ? "Triggered now" : "—",
+        xai: isRisk
+          ? [{ label: "Amount Spike", pct: 84, color: "#dd7a62" }, { label: "New Device", pct: 66, color: "#dfb478" }, { label: "IP Risk Score", pct: 58, color: "#e09579" }]
+          : [{ label: "Amount Pattern", pct: 16, color: "#7ea387" }, { label: "Trusted Device", pct: 11, color: "#7ea387" }, { label: "Geo Consistency", pct: 10, color: "#7ea387" }],
+        baseline: { avgAmt: isRisk ? 3200 : 1650, city: isRisk ? "Pune, MH" : "Mumbai, MH", hour: "9 AM – 9 PM" },
+        remarks: ""
+      };
+      txns.unshift(newTxn);
+      refreshAll();
+      toast((isRisk ? "Flagged anomaly received: " : "Approved transaction: ") + newTxn.id);
+    }
+
+    function quickTrigger2FA(id) {
+      const t = txns.find((x) => x.id === id);
+      if (!t) return;
+      t.twoFaStatus = "PENDING";
+      t.twoFaTime = "Prompt sent just now";
+      addAudit("INV-2041", "2FA_TRIGGER", id, "Android BiometricPrompt sent to customer");
+      toast(`Biometric 2FA prompt triggered for ${id}.`);
+      renderOverviewStream(document.getElementById("globalSearch").value);
+    }
+
+    /* =====================================================
+       TRANSACTION DETAILS (VIEW) MODAL
+    ===================================================== */
+    function openTxnModal(id) {
+      const t = txns.find((x) => x.id === id);
+      if (!t) return;
+      activeTxnId = id;
+
+      const rBadge = document.getElementById("modalRiskBadge");
+      rBadge.textContent = t.risk + " Risk";
+      rBadge.className = "pill-badge " + (t.risk === "High" ? "b-high" : "b-approved");
+
+      const sBadge = document.getElementById("modalStatusBadge");
+      sBadge.textContent = t.status;
+      sBadge.className = "pill-badge " + statusBadgeClass(t.status);
+
+      const rows = [
+        ["TXN ID", `${t.id} (UTR: ${t.utr})`],
+        ["Amount", formatINR(t.amount)],
+        ["Merchant", `${t.merchant} · ${t.merchantVerified ? "Verified" : "Unverified"}`],
+        ["UPI Handle", `${t.upiHandle} (${t.channel})`],
+        ["Device", `${t.device}`],
+        ["Location", `${t.location} · ${t.geoDistance}`],
+        ["Time", t.time],
+        ["IP & Risk", `${t.ip} (Score ${t.ipRisk})`],
+        ["2FA Status", `${t.twoFaStatus} (${t.twoFaTime})`]
+      ];
+
+      document.getElementById("modalInfoRows").innerHTML = rows.map(([k, v]) => `
+        <div class="info-row">
+          <span class="info-label">${escapeHtml(k)}</span>
+          <div class="info-val">${escapeHtml(v)}</div>
+        </div>
+      `).join("");
+
+      const above = t.error > currentThreshold;
+      document.getElementById("modalErrorMeta").textContent =
+        `Reconstruction Error: ${t.error.toFixed(4)} vs Threshold: ${currentThreshold.toFixed(4)} (${above ? "Above Cutoff — Anomaly" : "Below Cutoff — Normal"})`;
+
+      document.getElementById("modalXaiBars").innerHTML = t.xai.map((x) => `
+        <div class="progress-row">
+          <div class="progress-label"><span>${escapeHtml(x.label)}</span><span>${x.pct}%</span></div>
+          <div class="progress-track"><div class="progress-fill" style="width:${x.pct}%;background:${x.color};"></div></div>
+        </div>
+      `).join("");
+
+      document.getElementById("modalBaseline").innerHTML =
+        `Normal Avg Amount: <strong>${formatINR(t.baseline.avgAmt)}</strong> vs Current <strong>${formatINR(t.amount)}</strong><br/>` +
+        `Usual City: <strong>${escapeHtml(t.baseline.city)}</strong> vs Current <strong>${escapeHtml(t.location)}</strong><br/>` +
+        `Usual Window: <strong>${escapeHtml(t.baseline.hour)}</strong>`;
+
+      document.getElementById("modalRemarks").value = t.remarks || "";
+      document.getElementById("txnModal").classList.add("show");
+    }
+
+    function closeTxnModal() {
+      document.getElementById("txnModal").classList.remove("show");
+    }
+
+    function applyDecision(newStatus) {
+      const t = txns.find((x) => x.id === activeTxnId);
+      if (!t) return;
+      t.status = newStatus;
+      t.remarks = document.getElementById("modalRemarks").value.trim();
+      if (newStatus === "Approved") t.twoFaStatus = "APPROVED";
+      if (newStatus === "Blocked") t.twoFaStatus = "REJECTED";
+      if (newStatus === "Hold & Verify") t.twoFaStatus = "PENDING";
+
+      sessionActionCount++;
+      addAudit("INV-2041", newStatus.toUpperCase().replace(/[^A-Z]+/g, "_"), t.id, t.remarks || `Status changed to ${newStatus}`);
+      refreshAll();
+      openTxnModal(t.id);
+      toast(`${t.id} updated to "${newStatus}".`);
+    }
+
+    /* =====================================================
+       REAL PAPER-RECEIPT REPORT + SHA-256 INTEGRITY HASH
+    ===================================================== */
+    async function computePreviewHash(text) {
+      try {
+        if (window.crypto && crypto.subtle) {
+          const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+          return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32).toUpperCase();
+        }
+      } catch (_) {}
+      return "LOCAL-PREVIEW-HASH-UNAVAILABLE";
+    }
+
+    async function openReceiptModal() {
+      const t = txns.find((x) => x.id === activeTxnId);
+      if (!t) return;
+      t.remarks = document.getElementById("modalRemarks").value.trim() || t.remarks;
+
+      const stampClass = t.status === "Approved" ? "ok" : (t.status === "Hold & Verify" ? "hold" : "");
+      const stampText = t.status === "Approved" ? "APPROVED" : (t.status === "Hold & Verify" ? "ON HOLD" : "BLOCKED");
+      const reportId = "FR-" + t.id.replace(/[^0-9]/g, "").slice(-6) + "-" + new Date().getFullYear();
+      const generatedAt = nowIST();
+      const digest = await computePreviewHash(`${reportId}|${t.id}|${t.amount}|${t.status}|${t.error}|${generatedAt}`);
+
+      document.getElementById("receiptPaperContent").innerHTML = `
+        <div class="paper-header">
+          <h2>Transaction Forensic Slip</h2>
+          <p>Zero-Day Online Payment Fraud Detection Console</p>
+          <p>Report ID: ${escapeHtml(reportId)} | Generated: ${escapeHtml(generatedAt)}</p>
+          <span class="paper-conf">CONFIDENTIAL — FORENSIC COPY</span>
+        </div>
+
+        <div class="paper-stamp ${stampClass}">${escapeHtml(stampText)}</div>
+
+        <table class="paper-table">
+          <tr><td>Transaction ID</td><td>${escapeHtml(t.id)}</td></tr>
+          <tr><td>UTR / RRN Ref</td><td>${escapeHtml(t.utr)}</td></tr>
+          <tr><td>Amount (INR)</td><td><strong>${escapeHtml(formatINR(t.amount))}</strong></td></tr>
+          <tr><td>Customer</td><td>${escapeHtml(t.customerName)} (${escapeHtml(t.customerId)})</td></tr>
+          <tr><td>Merchant</td><td>${escapeHtml(t.merchant)} [${t.merchantVerified ? "Verified" : "Unverified"}]</td></tr>
+          <tr><td>Channel / UPI ID</td><td>${escapeHtml(t.channel)} — ${escapeHtml(t.upiHandle)}</td></tr>
+          <tr><td>Date &amp; Time</td><td>${escapeHtml(t.time)}</td></tr>
+          <tr><td>Device</td><td>${escapeHtml(t.device)}</td></tr>
+          <tr><td>Location / Jump</td><td>${escapeHtml(t.location)} (${escapeHtml(t.geoDistance)})</td></tr>
+          <tr><td>IP Address &amp; Risk</td><td>${escapeHtml(t.ip)} | Score: ${escapeHtml(t.ipRisk)}</td></tr>
+          <tr><td>Biometric 2FA</td><td>${escapeHtml(t.twoFaStatus)} (${escapeHtml(t.twoFaTime)})</td></tr>
+        </table>
+
+        <div class="paper-section-title">Autoencoder &amp; Explainable AI Summary</div>
+        <table class="paper-table">
+          <tr><td>Reconstruction Error</td><td>${t.error.toFixed(4)}</td></tr>
+          <tr><td>Anomaly Threshold</td><td>${currentThreshold.toFixed(4)}</td></tr>
+          <tr><td>Risk Classification</td><td>${escapeHtml(t.risk.toUpperCase())} RISK</td></tr>
+        </table>
+        <ul class="paper-list">
+          ${t.xai.map((x) => `<li>${escapeHtml(x.label)} — Contribution: ${x.pct}%</li>`).join("")}
+        </ul>
+
+        <div class="paper-section-title">Investigator Remarks &amp; Sign-Off</div>
+        <p style="font-size:11.5px;line-height:1.5;min-height:28px;">
+          ${escapeHtml(t.remarks || "No manual remark added. Generated directly from live forensic view.")}
+        </p>
+
+        <div class="paper-sign">
+          <div>Reviewed By: <strong>INV-2041 (Admin)</strong><br/>Status: ${escapeHtml(t.status)}</div>
+          <div style="text-align:right;">System Generated Copy<br/>No physical signature required</div>
+        </div>
+
+        <div class="paper-hash">
+          DOC INTEGRITY (SHA-256 Preview Prefix): ${escapeHtml(digest)}
+        </div>
+      `;
+
+      addAudit("INV-2041", "REPORT_VIEW", t.id, `Opened forensic slip ${reportId}`);
+      document.getElementById("receiptModal").classList.add("show");
+    }
+
+    function closeReceiptModal() {
+      document.getElementById("receiptModal").classList.remove("show");
+    }
+
+    function printReceipt() {
+      window.print();
+    }
+
+    /* =====================================================
+       SECONDARY VIEWS
+    ===================================================== */
+    function renderAnalyticsView() {
+      const totalFraudAmt = monthlyData.reduce((s, d) => s + d.amtFraud, 0).toFixed(1);
+      const totalHoldAmt = monthlyData.reduce((s, d) => s + d.amtHold, 0).toFixed(1);
+      const totalFraudCnt = monthlyData.reduce((s, d) => s + d.fraud, 0);
+
+      document.getElementById("analyticsSummaryCards").innerHTML = `
+        <div class="card"><div class="card-sub">Annual Fraud Attempted (Sample)</div><div class="kpi-val" style="margin-top:6px;">₹${totalFraudAmt} L</div></div>
+        <div class="card"><div class="card-sub">Volume Placed On Hold (Sample)</div><div class="kpi-val" style="margin-top:6px;">₹${totalHoldAmt} L</div></div>
+        <div class="card"><div class="card-sub">Total Flagged Cases (Sample)</div><div class="kpi-val" style="margin-top:6px;">${totalFraudCnt}</div></div>
+      `;
+
+      document.getElementById("analyticsMonthlyBox").innerHTML = buildMonthlySvg(240);
+
+      const channels = [
+        { name: "UPI (P2M / Collect)", pct: 54, color: "#dd7a62" },
+        { name: "Card (Online CNP)", pct: 26, color: "#dfb478" },
+        { name: "Net Banking", pct: 12, color: "#8c7155" },
+        { name: "IMPS", pct: 8, color: "#7ea387" }
+      ];
+      document.getElementById("channelBars").innerHTML = channels.map((c) => `
+        <div class="progress-row">
+          <div class="progress-label"><span>${c.name}</span><span>${c.pct}% of alerts</span></div>
+          <div class="progress-track"><div class="progress-fill" style="width:${c.pct}%;background:${c.color};"></div></div>
+        </div>
+      `).join("");
+
+      const hrs = [
+        { l: "12–4 AM", v: 38 }, { l: "4–8 AM", v: 12 }, { l: "8–12 PM", v: 18 },
+        { l: "12–4 PM", v: 14 }, { l: "4–8 PM", v: 21 }, { l: "8–12 AM", v: 29 }
+      ];
+      const maxH = 42;
+      document.getElementById("peakHoursBox").innerHTML = `
+        <svg viewBox="0 0 360 180" width="100%" height="100%">
+          ${hrs.map((h, i) => {
+            const x = 18 + i * 56;
+            const bh = (h.v / maxH) * 130;
+            const col = h.v > 25 ? "#dd7a62" : "#c6a47e";
+            return `<rect x="${x}" y="${150 - bh}" width="34" height="${bh}" rx="6" fill="${col}"><title>${h.l}: ${h.v} alerts</title></rect>
+                    <text x="${x + 17}" y="168" text-anchor="middle" font-size="10" fill="#6e6358" font-weight="600">${h.l}</text>`;
+          }).join("")}
+        </svg>
+      `;
+    }
+
+    function renderHistoryTable() {
+      const q = document.getElementById("histSearch").value.trim().toLowerCase();
+      const st = document.getElementById("histStatus").value;
+      const ch = document.getElementById("histChannel").value;
+
+      const rows = txns.filter((t) => {
+        if (st !== "all" && t.status !== st) return false;
+        if (ch !== "all" && t.channel !== ch) return false;
+        if (q && !`${t.id} ${t.utr} ${t.upiHandle} ${t.merchant} ${t.customerName}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById("historyTableBody").innerHTML = rows.length
+        ? rows.map((t) => `
+          <tr>
+            <td><strong>${escapeHtml(t.id)}</strong></td>
+            <td>${escapeHtml(t.customerName)}</td>
+            <td>${escapeHtml(t.merchant)}<div class="card-sub">${escapeHtml(t.upiHandle)}</div></td>
+            <td>${escapeHtml(t.channel)}</td>
+            <td><strong>${formatINR(t.amount)}</strong></td>
+            <td>${t.error.toFixed(4)}</td>
+            <td><span class="pill-badge ${t.risk === "High" ? "b-high" : "b-approved"}">${escapeHtml(t.risk)}</span></td>
+            <td><span class="pill-badge ${statusBadgeClass(t.status)}">${escapeHtml(t.status)}</span></td>
+            <td><button class="btn btn-espresso btn-sm" onclick="openTxnModal('${escapeHtml(t.id)}')">View</button></td>
+          </tr>
+        `).join("")
+        : `<tr><td colspan="9" class="empty-msg">No matching history records found.</td></tr>`;
+    }
+
+    function exportHistoryCsv() {
+      const header = ["TXN ID", "UTR", "Customer", "Merchant", "UPI Handle", "Channel", "Amount INR", "Error Score", "Risk", "Status", "Time"];
+      const lines = txns.map((t) => [t.id, t.utr, t.customerName, t.merchant, t.upiHandle, t.channel, t.amount, t.error, t.risk, t.status, t.time]
+        .map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","));
+      const blob = new Blob([header.join(",") + "\n" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "fraud_history_preview.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      addAudit("INV-2041", "CSV_EXPORT", "History", `Exported ${txns.length} transaction rows`);
+      toast("CSV exported cleanly.");
+    }
+
+    function renderCustomersView() {
+      document.getElementById("customersGrid").innerHTML = customerProfiles.map((c) => {
+        const count = txns.filter((t) => t.customerId === c.id).length;
+        const flagged = txns.filter((t) => t.customerId === c.id && t.risk === "High").length;
+        return `
+          <div class="inner-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <div><strong>${escapeHtml(c.name)}</strong><div class="card-sub">${escapeHtml(c.id)} · ${escapeHtml(c.acct)} · ${escapeHtml(c.city)}</div></div>
+              <span class="pill-badge ${flagged ? "b-high" : "b-approved"}">${flagged ? flagged + " Flagged" : "Clean"}</span>
+            </div>
+            <div class="card-sub" style="margin-bottom:6px;">Registered Devices (${count} txns loaded)</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              ${c.devices.map((d) => `<span class="pill-badge b-neutral">${escapeHtml(d)}</span>`).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderTwoFaView() {
+      const events = txns.filter((t) => t.twoFaStatus !== "NOT REQUIRED");
+      document.getElementById("twoFaTableBody").innerHTML = events.map((t, i) => `
+        <tr>
+          <td>VER-${201 + i}</td>
+          <td><strong>${escapeHtml(t.id)}</strong></td>
+          <td>${escapeHtml(t.customerName)}</td>
+          <td>Android BiometricPrompt</td>
+          <td><span class="pill-badge ${t.twoFaStatus === "APPROVED" ? "b-approved" : (t.twoFaStatus === "PENDING" ? "b-hold" : "b-high")}">${escapeHtml(t.twoFaStatus)}</span></td>
+          <td>${escapeHtml(t.twoFaTime)}</td>
+          <td>
+            <button class="btn btn-cream btn-sm" onclick="openTxnModal('${escapeHtml(t.id)}')">Inspect</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function addAudit(actor, action, target, detail) {
+      auditLogs.unshift({ time: nowIST(), actor, action, target, detail });
+      if (currentView === "audit") renderAuditView();
+    }
+
+    function renderAuditView() {
+      document.getElementById("auditTableBody").innerHTML = auditLogs.map((a) => `
+        <tr>
+          <td>${escapeHtml(a.time)}</td>
+          <td><strong>${escapeHtml(a.actor)}</strong></td>
+          <td><span class="pill-badge b-neutral">${escapeHtml(a.action)}</span></td>
+          <td>${escapeHtml(a.target)}</td>
+          <td>${escapeHtml(a.detail)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function previewThreshold(val) {
+      document.getElementById("sliderValueLabel").textContent = Number(val).toFixed(4);
+    }
+
+    function saveThreshold() {
+      currentThreshold = Number(document.getElementById("thresholdSlider").value);
+      addAudit("INV-2041", "THRESHOLD_UPDATE", "Autoencoder", `Updated preview threshold to ${currentThreshold.toFixed(4)}`);
+      renderErrorScoreChart();
+      toast(`Threshold updated to ${currentThreshold.toFixed(4)} (preview only).`);
+    }
+
+    function refreshAll() {
+      updateKPIs();
+      renderOverviewStream(document.getElementById("globalSearch").value);
+      renderErrorScoreChart();
+      document.getElementById("monthlyChartBox").innerHTML = buildMonthlySvg(190);
+      if (currentView === "history") renderHistoryTable();
+      if (currentView === "twofa") renderTwoFaView();
+      if (currentView === "audit") renderAuditView();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      refreshAll();
+      renderAnalyticsView();
+      renderAuditView();
+    });
+  </script>
+</body>
+</html>

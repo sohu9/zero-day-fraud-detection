@@ -1,0 +1,2410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Command Center — Zero-Day Payment Fraud Detection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================
+       1. DESIGN TOKENS (Edit colors/shadows here anytime)
+    ===================================================== */
+    :root {
+      --bg-outer-1: #f7f4ee;
+      --bg-outer-2: #e9e2d6;
+      --surface: #faf8f3;
+      --card: #f8f5ef;
+      --inset: #eee8dd;
+      --champagne-1: #f1e6d6;
+      --champagne-2: #d8c2a6;
+
+      --ink: #231c16;
+      --ink-bronze: #63503b;
+      --ink-muted: #6e6358;
+      --ink-soft: #918477;
+
+      --espresso-1: #4a372a;
+      --espresso-2: #32241a;
+      --espresso-3: #1e150f;
+
+      /* Muted semantic colors */
+      --sage: #7ea387;
+      --sage-bg: #e6f2e8;
+      --sage-ink: #1e5e38;
+      --amber: #dfb478;
+      --amber-bg: #f8edda;
+      --amber-ink: #8a5612;
+      --coral: #dd7a62;
+      --coral-bg: #fbe8e2;
+      --coral-ink: #9c341d;
+
+      --line: rgba(154, 134, 108, 0.22);
+
+      --shadow-raised:
+        -5px -5px 12px rgba(255, 255, 255, 0.9),
+        6px 8px 18px rgba(128, 108, 82, 0.14);
+      --shadow-raised-sm:
+        -3px -3px 7px rgba(255, 255, 255, 0.9),
+        4px 5px 11px rgba(128, 108, 82, 0.12);
+      --shadow-inset:
+        inset 2.5px 2.5px 6px rgba(138, 120, 96, 0.18),
+        inset -2.5px -2.5px 6px rgba(255, 255, 255, 0.92);
+      --shadow-espresso:
+        0 8px 18px rgba(42, 29, 20, 0.28),
+        inset 0 1px 1px rgba(255, 255, 255, 0.24),
+        inset 0 -2px 3px rgba(0, 0, 0, 0.36);
+
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: radial-gradient(circle at 12% 10%, #fbf9f4 0%, var(--bg-outer-1) 48%, var(--bg-outer-2) 100%);
+      padding: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+
+    /* =====================================================
+       2. APP SHELL & LEFT SIDEBAR
+    ===================================================== */
+    .app-shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 224px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 16px;
+      min-height: calc(100vh - 32px);
+      background: linear-gradient(175deg, #fbf9f4 0%, #f4efe6 100%);
+      border: 1.25px solid rgba(255, 255, 255, 0.88);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-raised);
+      padding: 22px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .brand-emblem {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 24px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #f3e8d7, #d2b997);
+      border: 1.5px solid rgba(255, 255, 255, 0.86);
+      box-shadow:
+        -3px -3px 8px rgba(255, 255, 255, 0.9),
+        4px 6px 14px rgba(124, 96, 62, 0.25),
+        inset 0 2px 3px rgba(255, 255, 255, 0.72);
+      display: grid;
+      place-items: center;
+      color: #4f3d2b;
+      cursor: pointer;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .nav-item {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 12px;
+      padding: 10px 13px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #54473b;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+    }
+
+    .nav-item:hover {
+      background: rgba(232, 222, 206, 0.55);
+      color: var(--ink);
+    }
+
+    .nav-item.active {
+      background: linear-gradient(180deg, var(--espresso-1), var(--espresso-2) 55%, var(--espresso-3));
+      color: #faf7f2;
+      border-color: rgba(255, 255, 255, 0.08);
+      box-shadow: var(--shadow-espresso);
+    }
+
+    .nav-item svg { flex-shrink: 0; opacity: 0.9; }
+
+    .nav-badge {
+      margin-left: auto;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--coral-bg);
+      color: var(--coral-ink);
+    }
+
+    .nav-item.active .nav-badge {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+
+    .sidebar-bottom {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    /* =====================================================
+       3. MAIN WORKSPACE & TOP BAR
+    ===================================================== */
+    .main-area {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 4px 2px;
+      flex-wrap: wrap;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      background: var(--card);
+      box-shadow: var(--shadow-raised-sm);
+      border-radius: 11px;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .page-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .search-well {
+      flex: 1;
+      min-width: 210px;
+      max-width: 390px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--inset);
+      border: 1px solid rgba(186, 168, 144, 0.35);
+      box-shadow: var(--shadow-inset);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 14px;
+      color: var(--ink-muted);
+    }
+
+    .search-well input {
+      width: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .search-well input::placeholder { color: #9c8f81; }
+
+    .topbar-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill, .admin-pill {
+      height: 40px;
+      padding: 0 15px;
+      border-radius: 12px;
+      background: linear-gradient(160deg, #fcfaf6, #f1ebe1);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: var(--shadow-raised-sm);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #3d3228;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #36b36c;
+      box-shadow: 0 0 0 3px rgba(54, 179, 108, 0.22);
+    }
+
+    .live-dot.paused {
+      background: #d09446;
+      box-shadow: 0 0 0 3px rgba(208, 148, 70, 0.22);
+    }
+
+    /* =====================================================
+       4. CARDS, KPI GRID & BUTTONS
+    ===================================================== */
+    .card {
+      background: linear-gradient(160deg, #fcfaf6 0%, var(--card) 100%);
+      border: 1.25px solid rgba(255, 255, 255, 0.88);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-raised);
+      padding: 20px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .kpi-card {
+      background: linear-gradient(160deg, #fdfbf7 0%, #f5f0e7 100%);
+      border: 1.25px solid rgba(255, 255, 255, 0.9);
+      border-radius: 18px;
+      box-shadow: var(--shadow-raised);
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: transform 0.2s var(--ease), box-shadow 0.2s ease, border-color 0.2s ease;
+      text-align: left;
+    }
+
+    .kpi-card:hover { transform: translateY(-2px); }
+
+    .kpi-card.active {
+      border-color: rgba(74, 55, 42, 0.38);
+      box-shadow: var(--shadow-raised), 0 0 0 2px rgba(74, 55, 42, 0.14);
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-sage { background: var(--sage); box-shadow: inset 0 -1px 2px rgba(0,0,0,0.18); }
+    .dot-amber { background: var(--amber); box-shadow: inset 0 -1px 2px rgba(0,0,0,0.18); }
+    .dot-coral { background: var(--coral); box-shadow: 0 0 0 3px rgba(221, 122, 98, 0.22); }
+
+    .kpi-val {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kpi-sub {
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Buttons & Badges */
+    .btn {
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(1px); }
+
+    .btn-cream {
+      background: linear-gradient(155deg, #fbf8f2, #ebe3d6);
+      color: var(--ink);
+      box-shadow: var(--shadow-raised-sm);
+    }
+
+    .btn-espresso {
+      background: linear-gradient(180deg, var(--espresso-1), var(--espresso-2) 55%, var(--espresso-3));
+      color: #faf7f2;
+      border-color: rgba(255, 255, 255, 0.08);
+      box-shadow: var(--shadow-espresso);
+    }
+
+    .btn-coral {
+      background: linear-gradient(180deg, #e58870, #c85f46);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 5px 12px rgba(182, 78, 52, 0.26);
+    }
+
+    .btn-sage {
+      background: linear-gradient(180deg, #88af91, #61896a);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 5px 12px rgba(72, 118, 82, 0.24);
+    }
+
+    .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 9px; }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .b-approved { background: var(--sage-bg); color: var(--sage-ink); }
+    .b-hold { background: var(--amber-bg); color: var(--amber-ink); }
+    .b-high { background: var(--coral-bg); color: var(--coral-ink); }
+    .b-neutral { background: var(--inset); color: var(--ink-muted); }
+
+    /* =====================================================
+       5. OVERVIEW SPLIT LAYOUT (Stream + Charts)
+    ===================================================== */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(320px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 16.5px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    .tab-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--inset);
+      box-shadow: var(--shadow-inset);
+    }
+
+    .tab-pill {
+      border: none;
+      background: transparent;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .tab-pill.active {
+      background: linear-gradient(180deg, var(--espresso-1), var(--espresso-3));
+      color: #faf7f2;
+      box-shadow: 0 3px 8px rgba(42, 29, 20, 0.24);
+    }
+
+    /* Transaction Stream Rows */
+    .txn-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 540px;
+      overflow-y: auto;
+      padding: 2px 4px 4px 2px;
+    }
+
+    .txn-row {
+      background: linear-gradient(160deg, #fdfbf7, #f5f0e7);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      border-radius: 14px;
+      box-shadow: var(--shadow-raised-sm);
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: 14px minmax(135px, 1.3fr) minmax(90px, 0.85fr) auto auto;
+      align-items: center;
+      gap: 12px;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .txn-row:hover { transform: translateY(-1px); border-color: rgba(154, 134, 108, 0.35); }
+
+    .txn-row.flagged {
+      background: linear-gradient(160deg, #fdf3ef, #f8e9e3);
+      border-color: rgba(221, 122, 98, 0.35);
+    }
+
+    .txn-main-id {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      display: block;
+    }
+    .txn-sub {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .txn-amt {
+      font-size: 13.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    .txn-err {
+      font-size: 11px;
+      color: var(--ink-soft);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .charts-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .chart-box {
+      width: 100%;
+      min-height: 195px;
+    }
+
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      flex-wrap: wrap;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+    /* =====================================================
+       6. TABLES, ANALYTICS, FORMS & VIEW SECTIONS
+    ===================================================== */
+    .view-section { display: none; flex-direction: column; gap: 18px; }
+    .view-section.active { display: flex; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    th {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-soft);
+    }
+    tbody tr:hover { background: rgba(235, 227, 214, 0.35); }
+
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .three-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .control-input {
+      height: 38px;
+      border-radius: 10px;
+      background: var(--inset);
+      border: 1px solid rgba(186, 168, 144, 0.4);
+      box-shadow: var(--shadow-inset);
+      padding: 0 12px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .progress-row { margin-bottom: 14px; }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #463a2f;
+    }
+    .progress-track {
+      height: 11px;
+      border-radius: 999px;
+      background: var(--inset);
+      box-shadow: var(--shadow-inset);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s var(--ease);
+    }
+
+    /* Skeuomorphic switch */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+      gap: 12px;
+    }
+    .switch-row:last-child { border-bottom: none; }
+    .switch-wrap { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+    .switch-wrap input { opacity: 0; width: 0; height: 0; }
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: var(--inset);
+      box-shadow: var(--shadow-inset);
+      cursor: pointer;
+      transition: background 0.22s ease;
+    }
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #ffffff, #e5ddd0);
+      box-shadow: 0 2px 4px rgba(70, 56, 40, 0.25);
+      transition: transform 0.22s var(--ease);
+    }
+    .switch-wrap input:checked + .switch-slider {
+      background: linear-gradient(145deg, var(--espresso-1), var(--espresso-3));
+    }
+    .switch-wrap input:checked + .switch-slider::before {
+      transform: translateX(20px);
+    }
+
+    /* =====================================================
+       7. TRANSACTION DETAILS (VIEW) MODAL
+    ===================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: rgba(38, 30, 22, 0.34);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.show { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 880px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, #fcfaf6 0%, #f4efe6 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      border-radius: 26px;
+      box-shadow: 0 28px 65px rgba(34, 24, 16, 0.28);
+      padding: 24px 26px;
+      animation: modalIn 0.24s var(--ease);
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .modal-title-group { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; }
+    .modal-title-group h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+
+    .close-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: var(--card);
+      box-shadow: var(--shadow-raised-sm);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      color: var(--ink-muted);
+    }
+
+    .modal-body-grid {
+      display: grid;
+      grid-template-columns: 1.06fr 0.94fr;
+      gap: 18px;
+    }
+
+    .inner-panel {
+      background: linear-gradient(160deg, #fdfbf7, #f5f0e7);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 18px;
+      box-shadow: var(--shadow-raised-sm);
+      padding: 18px;
+    }
+    .inner-panel h3 {
+      font-size: 14.5px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .info-row {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      padding: 7px 0;
+      font-size: 12.5px;
+    }
+    .info-label { color: var(--ink-muted); font-weight: 600; }
+    .info-val {
+      background: var(--inset);
+      box-shadow: var(--shadow-inset);
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-weight: 600;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .remarks-box {
+      width: 100%;
+      min-height: 92px;
+      resize: vertical;
+      border-radius: 12px;
+      border: 1px solid rgba(186, 168, 144, 0.4);
+      background: var(--inset);
+      box-shadow: var(--shadow-inset);
+      padding: 10px 12px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .modal-footer {
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .modal-actions-left { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+
+    /* =====================================================
+       8. REAL PAPER-RECEIPT FORENSIC REPORT MODAL
+    ===================================================== */
+    .receipt-card {
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #e9e4db;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.32);
+    }
+
+    .receipt-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .paper-sheet {
+      position: relative;
+      background: #ffffff;
+      color: #161616;
+      border: 1px solid #d2d2d2;
+      padding: 28px 30px;
+      font-family: "Courier New", Courier, monospace;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    .paper-header {
+      text-align: center;
+      border-bottom: 2px double #222222;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+    }
+    .paper-header h2 {
+      font-family: "Plus Jakarta Sans", Arial, sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .paper-header p { font-size: 11.5px; color: #444; margin-top: 3px; }
+    .paper-conf {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 2px 10px;
+      border: 1px solid #222;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .paper-stamp {
+      position: absolute;
+      top: 76px;
+      right: 28px;
+      transform: rotate(-10deg);
+      border: 3px solid #9c341d;
+      color: #9c341d;
+      padding: 5px 14px;
+      font-family: "Plus Jakarta Sans", Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.88;
+      border-radius: 4px;
+    }
+    .paper-stamp.ok { border-color: #1e5e38; color: #1e5e38; }
+    .paper-stamp.hold { border-color: #8a5612; color: #8a5612; }
+
+    .paper-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 14px;
+      font-size: 12px;
+    }
+    .paper-table td {
+      padding: 5px 4px;
+      border-bottom: 1px dashed #cfcfcf;
+      white-space: normal;
+      vertical-align: top;
+    }
+    .paper-table td:first-child { width: 40%; font-weight: 700; color: #333; }
+
+    .paper-section-title {
+      font-family: "Plus Jakarta Sans", Arial, sans-serif;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border-top: 1px solid #222;
+      border-bottom: 1px solid #222;
+      padding: 4px 0;
+      margin: 14px 0 8px;
+    }
+
+    .paper-list { padding-left: 18px; font-size: 11.5px; line-height: 1.55; }
+    .paper-sign {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 18px;
+      padding-top: 10px;
+      border-top: 1px dashed #999;
+      font-size: 11px;
+    }
+    .paper-hash {
+      margin-top: 12px;
+      padding: 7px 9px;
+      background: #f6f6f6;
+      border: 1px solid #dcdcdc;
+      font-size: 10px;
+      word-break: break-all;
+      color: #444;
+    }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 1200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: linear-gradient(180deg, var(--espresso-1), var(--espresso-3));
+      color: #faf7f2;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 26px rgba(34, 24, 16, 0.28);
+      animation: modalIn 0.2s var(--ease);
+    }
+
+    .empty-msg {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--ink-soft);
+      font-size: 13px;
+    }
+
+    /* =====================================================
+       9. RESPONSIVE & PRINT (Crisp A4 Paper Receipt)
+    ===================================================== */
+    @media (max-width: 1120px) {
+      .overview-grid, .modal-body-grid, .two-col { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .three-col { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 820px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .mobile-menu-btn { display: grid; }
+      .sidebar {
+        position: fixed;
+        left: 14px;
+        top: 14px;
+        bottom: 14px;
+        width: 240px;
+        min-height: auto;
+        z-index: 850;
+        transform: translateX(-115%);
+        transition: transform 0.25s var(--ease);
+        overflow-y: auto;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .txn-row { grid-template-columns: 12px 1fr auto; }
+      .txn-err-cell { display: none; }
+    }
+
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .paper-sheet { padding: 18px 14px; }
+      .paper-stamp { position: static; display: inline-block; margin-top: 10px; transform: rotate(-3deg); }
+    }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #receiptModal, #receiptModal .paper-sheet, #receiptModal .paper-sheet * {
+        visibility: visible !important;
+      }
+      #receiptModal {
+        position: fixed !important;
+        inset: 0 !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      .receipt-card {
+        max-width: 100% !important;
+        max-height: none !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+      .receipt-toolbar { display: none !important; }
+      .paper-sheet {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 12mm !important;
+      }
+    }
+  
+  </style>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- =================================================
+         LEFT SIDEBAR (No separate Receipts menu item)
+    ================================================= -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div>
+        <div class="brand-emblem" title="Command Center" onclick="switchView('overview')">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M7.5 12h2l1.5-3 2 6 1.5-3h2"/>
+          </svg>
+        </div>
+
+        <nav class="nav-list">
+          <button class="nav-item active" data-view="overview" onclick="switchView('overview')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+            Overview
+          </button>
+          <button class="nav-item" data-view="live" onclick="switchView('live')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48 0a6 6 0 0 1 0-8.49"/></svg>
+            Live Stream
+          </button>
+          <button class="nav-item" data-view="alerts" onclick="switchView('alerts')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            Alert Queue
+            <span class="nav-badge" id="alertNavBadge">0</span>
+          </button>
+          <button class="nav-item" data-view="analytics" onclick="switchView('analytics')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>
+            Analytics
+          </button>
+          <button class="nav-item" data-view="history" onclick="switchView('history')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+            History
+          </button>
+          <button class="nav-item" data-view="customers" onclick="switchView('customers')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
+            Customers
+          </button>
+          <button class="nav-item" data-view="twofa" onclick="switchView('twofa')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            2FA Logs
+          </button>
+          <button class="nav-item" data-view="audit" onclick="switchView('audit')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+            Audit Trail
+          </button>
+          <button class="nav-item" data-view="settings" onclick="switchView('settings')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Settings
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-bottom">
+        <button class="nav-item" data-view="profile" onclick="switchView('profile')">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+          Profile
+        </button>
+      </div>
+    </aside>
+
+    <!-- =================================================
+         MAIN WORKSPACE
+    ================================================= -->
+    <main class="main-area">
+      <!-- Top Header Bar -->
+      <header class="topbar">
+        <button class="mobile-menu-btn" aria-label="Toggle Menu" onclick="document.getElementById('sidebar').classList.toggle('open')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+
+        <h1 class="page-title" id="pageTitle">Command Center</h1>
+
+        <div class="search-well">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="globalSearch" placeholder="Search TXN ID, UPI, merchant..." oninput="handleGlobalSearch(this.value)" />
+        </div>
+
+        <div class="topbar-right">
+          <button class="status-pill" id="liveTogglePill" onclick="toggleLiveSimulation()" title="Toggle preview live status">
+            <span class="live-dot" id="liveDot"></span>
+            <span id="liveText">Live Connected</span>
+          </button>
+
+          <button class="admin-pill" onclick="switchView('profile')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+            <span>Admin</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- VIEW 1: OVERVIEW (Exact Command Center layout) -->
+      <section id="view-overview" class="view-section active">
+        <div class="kpi-grid">
+          <button class="kpi-card active" id="kpi-all" onclick="setStreamFilter('all')">
+            <div class="kpi-top"><span>Total Transactions</span><span class="dot" style="background:var(--champagne-2)"></span></div>
+            <div class="kpi-val" id="kpiTotal">0</div>
+            <div class="kpi-sub">Preview sample records</div>
+          </button>
+
+          <button class="kpi-card" id="kpi-approved" onclick="setStreamFilter('approved')">
+            <div class="kpi-top"><span>Approved</span><span class="dot dot-sage"></span></div>
+            <div class="kpi-val" id="kpiApproved">0</div>
+            <div class="kpi-sub">Cleared below threshold</div>
+          </button>
+
+          <button class="kpi-card" id="kpi-hold" onclick="setStreamFilter('hold')">
+            <div class="kpi-top"><span>Hold &amp; Verify</span><span class="dot dot-amber"></span></div>
+            <div class="kpi-val" id="kpiHold">0</div>
+            <div class="kpi-sub">Awaiting biometric 2FA</div>
+          </button>
+
+          <button class="kpi-card" id="kpi-high" onclick="setStreamFilter('high')">
+            <div class="kpi-top"><span>High Risk</span><span class="dot dot-coral"></span></div>
+            <div class="kpi-val" id="kpiHigh">0</div>
+            <div class="kpi-sub">Flagged / blocked anomalies</div>
+          </button>
+        </div>
+
+        <div class="overview-grid">
+          <!-- Left: Live Transaction Stream -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Live Transaction Stream</h2>
+                <p class="card-sub">Click View on any row for full XAI analysis &amp; downloadable receipt.</p>
+              </div>
+
+              <div class="tab-group" id="overviewFilterTabs">
+                <button class="tab-pill active" data-filter="all" onclick="setStreamFilter('all')">All</button>
+                <button class="tab-pill" data-filter="approved" onclick="setStreamFilter('approved')">Approved</button>
+                <button class="tab-pill" data-filter="hold" onclick="setStreamFilter('hold')">Hold</button>
+                <button class="tab-pill" data-filter="high" onclick="setStreamFilter('high')">High Risk</button>
+              </div>
+            </div>
+
+            <div class="txn-list" id="overviewTxnList"></div>
+          </div>
+
+          <!-- Right: Stacked Charts -->
+          <div class="charts-stack">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Error Score</h2>
+                  <p class="card-sub">Autoencoder MSE vs threshold (<span id="thresholdReadout">1.0347</span>)</p>
+                </div>
+              </div>
+              <div class="chart-box" id="errorChartBox"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Monthly Transactions</h2>
+                  <p class="card-sub" id="monthlySubtitle">Sample monthly count breakdown</p>
+                </div>
+                <div class="tab-group">
+                  <button class="tab-pill active" id="modeCountBtn" onclick="setMonthlyMode('count')">Count</button>
+                  <button class="tab-pill" id="modeAmtBtn" onclick="setMonthlyMode('amount')">Amount</button>
+                </div>
+              </div>
+              <div class="chart-box" id="monthlyChartBox"></div>
+              <div class="chart-legend">
+                <span class="legend-item"><span class="legend-swatch" style="background:var(--sage)"></span>Approved</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:var(--amber)"></span>Hold &amp; Verify</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:var(--coral)"></span>Fraud / Blocked</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: LIVE STREAM -->
+      <section id="view-live" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Real-Time Transaction Monitor</h2>
+              <p class="card-sub">Simulated feed for UI testing — connects to Flask-SocketIO <code>new_transaction</code> later.</p>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-cream btn-sm" id="pauseStreamBtn" onclick="toggleLiveSimulation()">Pause Feed</button>
+              <button class="btn btn-espresso btn-sm" onclick="refreshAll()">Refresh Data</button>
+            </div>
+          </div>
+          <div class="txn-list" id="liveTxnList" style="max-height:620px;"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: ALERT QUEUE -->
+      <section id="view-alerts" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Priority Alert Queue</h2>
+              <p class="card-sub">Only Hold &amp; Verify and High-Risk / Blocked cases requiring investigator review.</p>
+            </div>
+          </div>
+          <div class="txn-list" id="alertQueueList" style="max-height:620px;"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: ANALYTICS -->
+      <section id="view-analytics" class="view-section">
+        <div class="three-col" id="analyticsSummaryCards"></div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Monthly Fraud, Hold &amp; Approved Breakdown</h2>
+              <p class="card-sub">Switch between transaction counts and value (₹ Lakhs) — preview figures.</p>
+            </div>
+            <div class="tab-group">
+              <button class="tab-pill active" id="anaCountBtn" onclick="setMonthlyMode('count')">Count</button>
+              <button class="tab-pill" id="anaAmtBtn" onclick="setMonthlyMode('amount')">Amount (₹)</button>
+            </div>
+          </div>
+          <div class="chart-box" id="analyticsMonthlyBox" style="min-height:250px;"></div>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:14px;">Channel &amp; UPI Risk Split</h2>
+            <div id="channelBars"></div>
+          </div>
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:14px;">Peak Fraud Hours (IST)</h2>
+            <div class="chart-box" id="peakHoursBox"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: HISTORY -->
+      <section id="view-history" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Complete Transaction History</h2>
+              <p class="card-sub">Filter by status, payment channel, or search ID/UPI/merchant.</p>
+            </div>
+            <button class="btn btn-espresso btn-sm" onclick="exportHistoryCsv()">Export CSV</button>
+          </div>
+          <div class="filter-bar">
+            <input class="control-input" id="histSearch" placeholder="Search TXN, UTR, UPI..." oninput="renderHistoryTable()" />
+            <select class="control-input" id="histStatus" onchange="renderHistoryTable()">
+              <option value="all">All Statuses</option>
+              <option value="Approved">Approved</option>
+              <option value="Hold & Verify">Hold &amp; Verify</option>
+              <option value="Blocked">Blocked</option>
+            </select>
+            <select class="control-input" id="histChannel" onchange="renderHistoryTable()">
+              <option value="all">All Channels</option>
+              <option value="UPI">UPI</option>
+              <option value="Card">Card</option>
+              <option value="Net Banking">Net Banking</option>
+              <option value="IMPS">IMPS</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>TXN ID</th>
+                  <th>Customer</th>
+                  <th>Merchant / UPI</th>
+                  <th>Channel</th>
+                  <th>Amount</th>
+                  <th>Error</th>
+                  <th>Risk</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: CUSTOMERS -->
+      <section id="view-customers" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Customers &amp; Registered Devices</h2>
+              <p class="card-sub">Maps to <code>/api/customers/&lt;id&gt;</code> &amp; device enrollment records.</p>
+            </div>
+          </div>
+          <div class="two-col" id="customersGrid"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 7: 2FA LOGS -->
+      <section id="view-twofa" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Biometric 2FA Verification Logs</h2>
+              <p class="card-sub">Tracks Android BiometricPrompt triggers &amp; outcomes.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Verification ID</th>
+                  <th>TXN ID</th>
+                  <th>Customer</th>
+                  <th>Method</th>
+                  <th>Status</th>
+                  <th>Response</th>
+                  <th>Quick Preview Action</th>
+                </tr>
+              </thead>
+              <tbody id="twoFaTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 8: AUDIT TRAIL -->
+      <section id="view-audit" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Read-Only Audit Trail</h2>
+              <p class="card-sub">Every review decision, report export, and threshold change is recorded here.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Timestamp (IST)</th>
+                  <th>Actor</th>
+                  <th>Action</th>
+                  <th>Target</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="auditTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 9: SETTINGS -->
+      <section id="view-settings" class="view-section">
+        <div class="two-col">
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:6px;">Autoencoder Threshold Control</h2>
+            <p class="card-sub" style="margin-bottom:18px;">Adjust anomaly cutoff (updates the dashed line in Error Score chart).</p>
+
+            <div class="info-row" style="grid-template-columns: 1fr auto;">
+              <span class="info-label">Current MSE Threshold</span>
+              <strong id="sliderValueLabel" style="font-size:18px;font-variant-numeric:tabular-nums;">1.0347</strong>
+            </div>
+
+            <input type="range" id="thresholdSlider" min="0.50" max="1.80" step="0.01" value="1.03" style="width:100%;margin:14px 0 18px;accent-color:#3a2a1e;" oninput="previewThreshold(this.value)" />
+
+            <button class="btn btn-espresso" onclick="saveThreshold()">Apply Threshold</button>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:10px;">Security &amp; Detection Controls</h2>
+            <div class="switch-row">
+              <div><strong style="font-size:13px;">Auto-Hold High Risk</strong><div class="card-sub">Automatically set status to Hold &amp; Verify</div></div>
+              <label class="switch-wrap"><input type="checkbox" checked /><span class="switch-slider"></span></label>
+            </div>
+            <div class="switch-row">
+              <div><strong style="font-size:13px;">Biometric 2FA Prompt</strong><div class="card-sub">Trigger Android BiometricPrompt verification</div></div>
+              <label class="switch-wrap"><input type="checkbox" checked /><span class="switch-slider"></span></label>
+            </div>
+            <div class="switch-row">
+              <div><strong style="font-size:13px;">Impossible Travel Alert</strong><div class="card-sub">Flag large geo-distance jumps between payments</div></div>
+              <label class="switch-wrap"><input type="checkbox" checked /><span class="switch-slider"></span></label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 10: PROFILE -->
+      <section id="view-profile" class="view-section">
+        <div class="two-col">
+          <div class="card">
+            <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
+              <div class="brand-emblem" style="margin:0;width:64px;height:64px;font-weight:800;font-size:20px;">FI</div>
+              <div>
+                <h2 class="card-title">Forensic Investigator</h2>
+                <p class="card-sub">Employee ID: INV-2041 · Fraud Investigation Desk</p>
+              </div>
+            </div>
+            <div class="info-row"><span class="info-label">Role</span><div class="info-val">Senior Analyst (Preview)</div></div>
+            <div class="info-row"><span class="info-label">Shift Window</span><div class="info-val">Active Session · IST</div></div>
+            <div class="info-row"><span class="info-label">Branch / Unit</span><div class="info-val">Central Payment Security</div></div>
+            <div style="margin-top:20px;">
+              <a href="/logout" class="btn btn-espresso" style="text-decoration:none;">Sign Out to Login</a>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:12px;">Session Review Summary</h2>
+            <div class="kpi-grid" style="grid-template-columns: repeat(2, 1fr);">
+              <div class="inner-panel">
+                <div class="card-sub">Actions Taken</div>
+                <div style="font-size:24px;font-weight:800;margin-top:4px;" id="profileActionsCount">0</div>
+              </div>
+              <div class="inner-panel">
+                <div class="card-sub">Open High Risk</div>
+                <div style="font-size:24px;font-weight:800;margin-top:4px;" id="profileOpenAlerts">0</div>
+              </div>
+            </div>
+            <p class="card-sub" style="margin-top:16px;">Preview Mode: Real investigator credentials, RBAC, and logout will wire to Flask session auth once UI is approved.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================================================
+       MODAL 1: TRANSACTION DETAILS (VIEW) + XAI + ACTIONS
+  =================================================== -->
+  <div class="modal-overlay" id="txnModal" onclick="closeTxnModal()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2>Transaction Details</h2>
+          <span class="pill-badge b-high" id="modalRiskBadge">High Risk</span>
+          <span class="pill-badge b-neutral" id="modalStatusBadge">Hold &amp; Verify</span>
+        </div>
+        <button class="close-btn" aria-label="Close modal" onclick="closeTxnModal()">×</button>
+      </div>
+
+      <div class="modal-body-grid">
+        <!-- Left: Payment & Device Info -->
+        <div class="inner-panel">
+          <h3>Payment &amp; Device Info</h3>
+          <div id="modalInfoRows"></div>
+        </div>
+
+        <!-- Right: XAI Breakdown + Remarks -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="inner-panel">
+            <h3>XAI Breakdown</h3>
+            <p class="card-sub" id="modalErrorMeta" style="margin-bottom:14px;"></p>
+            <div id="modalXaiBars"></div>
+          </div>
+
+          <div class="inner-panel">
+            <h3>Baseline Comparison</h3>
+            <div id="modalBaseline" style="font-size:12.5px;line-height:1.6;color:#4a3d32;"></div>
+          </div>
+
+          <div class="inner-panel">
+            <h3>Investigator Remarks</h3>
+            <textarea class="remarks-box" id="modalRemarks" placeholder="Enter investigation note or reason before approving/blocking..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="modal-actions-left">
+          <button class="btn btn-cream" onclick="applyDecision('Approved')">Approve</button>
+          <button class="btn btn-cream" onclick="applyDecision('Hold & Verify')">Hold &amp; Verify</button>
+          <button class="btn btn-coral" onclick="applyDecision('Blocked')">Block</button>
+        </div>
+
+        <button class="btn btn-espresso" onclick="openReceiptModal()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download Report
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================
+       MODAL 2: REAL PAPER-RECEIPT FORENSIC PDF VIEW
+  =================================================== -->
+  <div class="modal-overlay" id="receiptModal" onclick="closeReceiptModal()">
+    <div class="receipt-card" onclick="event.stopPropagation()">
+      <div class="receipt-toolbar">
+        <strong style="font-size:14px;">Forensic Receipt Preview</strong>
+        <div class="row-actions">
+          <button class="btn btn-cream btn-sm" onclick="closeReceiptModal()">Close</button>
+          <button class="btn btn-espresso btn-sm" onclick="printReceipt()">Print / Save as PDF</button>
+        </div>
+      </div>
+      <div class="paper-sheet" id="receiptPaperContent"></div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+ <script>
+  let currentThreshold = 0;
+  let currentView = "overview";
+  let streamFilter = "all";
+  let monthlyMode = "count";
+  let liveActive = true;
+  let activeTxnId = null;
+  let sessionActionCount = 0;
+  let socket = null;
+
+  let txns = [];
+  let backendCounts = { all: 0, approved: 0, hold: 0, high: 0 };
+  let auditLogs = [];
+
+  function escapeHtml(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function safeArg(val) {
+    return encodeURIComponent(String(val ?? "")).replace(/'/g, "%27");
+  }
+
+  function formatINR(num) {
+    const n = Number(num);
+    return Number.isFinite(n)
+      ? "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 })
+      : "₹0";
+  }
+
+  function nowIST() {
+    return new Date().toLocaleString("en-IN", {
+      day: "2-digit", month: "short", year: "numeric",
+      hour: "2-digit", minute: "2-digit", hour12: true,
+      timeZone: "Asia/Kolkata"
+    }) + " IST";
+  }
+
+  function toast(msg) {
+    const wrap = document.getElementById("toastWrap");
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 220); }, 3000);
+  }
+
+  function parseStatus(raw) {
+    const s = String(raw || "").toLowerCase();
+    if (s.includes("hold")) return "Hold & Verify";
+    if (s.includes("reject") || s.includes("block") || s.includes("fraud")) return "Blocked";
+    if (s.includes("approv")) return "Approved";
+    return raw ? String(raw) : "Unknown";
+  }
+
+  function parseTxnDate(str) {
+    if (!str) return null;
+    const d = new Date(String(str).trim().replace(" ", "T"));
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+
+  function normalizeTxn(raw) {
+    const err = Number(raw.reconstruction_error);
+    const th = Number(raw.threshold);
+    const status = parseStatus(raw.transaction_status || raw.status);
+    const risk = String(raw.risk_level || raw.risk || "Low");
+    const xaiList = String(raw.xai_explanation || raw.xai || "")
+      .split("|")
+      .map((x) => x.trim())
+      .filter(Boolean);
+    const timeStr = raw.created_at || raw.transaction_time || "—";
+
+    return {
+      id: String(raw.transaction_id ?? "N/A"),
+      customerId: String(raw.customer_id ?? "N/A"),
+      merchant: String(raw.merchant_id ?? "N/A"),
+      channel: String(raw.payment_channel ?? "Unknown"),
+      device: String(raw.device_type ?? "Not provided"),
+      isInternational: raw.is_international,
+      ipRisk: raw.ip_risk_score,
+      txn1h: raw.txn_count_1h,
+      txn24h: raw.txn_count_24h,
+      failed24h: raw.failed_txn_count_24h,
+      geoDistance: raw.geo_distance_from_last_txn,
+      amountDev: raw.amount_deviation_from_user_mean,
+      time: String(timeStr),
+      parsedDate: parseTxnDate(timeStr),
+      amount: Number.isFinite(Number(raw.transaction_amount)) ? Number(raw.transaction_amount) : 0,
+      error: Number.isFinite(err) ? err : 0,
+      threshold: Number.isFinite(th) ? th : currentThreshold,
+      risk,
+      status,
+      xaiList
+    };
+  }
+
+  function statusBadgeClass(status) {
+    if (status === "Approved") return "b-approved";
+    if (status === "Hold & Verify") return "b-hold";
+    return "b-high";
+  }
+
+  function dotClass(txn) {
+    if (txn.status === "Approved") return "dot-sage";
+    if (txn.status === "Hold & Verify") return "dot-amber";
+    return "dot-coral";
+  }
+
+  const viewTitles = {
+    overview: "Command Center",
+    live: "Live Transaction Stream",
+    alerts: "Alert Queue",
+    analytics: "Monthly Analytics",
+    history: "Transaction History",
+    customers: "Customers & Devices",
+    twofa: "Biometric 2FA Logs",
+    audit: "Audit Trail (Session)",
+    settings: "System Settings",
+    profile: "Investigator Profile"
+  };
+
+  function switchView(view) {
+    currentView = view;
+    document.querySelectorAll(".view-section").forEach((s) => s.classList.remove("active"));
+    document.getElementById("view-" + view)?.classList.add("active");
+    document.querySelectorAll(".nav-item").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.view === view);
+    });
+    document.getElementById("pageTitle").textContent = viewTitles[view] || "Command Center";
+    document.getElementById("sidebar").classList.remove("open");
+
+    if (view === "analytics") renderAnalyticsView();
+    if (view === "history") renderHistoryTable();
+    if (view === "customers") renderCustomersView();
+    if (view === "twofa") renderTwoFaView();
+    if (view === "audit") renderAuditView();
+    if (view === "profile") updateProfileCounters();
+  }
+
+  function handleGlobalSearch(q) {
+    renderOverviewStream(q);
+    if (currentView === "history") {
+      document.getElementById("histSearch").value = q;
+      renderHistoryTable();
+    }
+  }
+
+  async function fetchBackendCounts() {
+    const types = ["all", "approved", "hold", "high"];
+    const results = await Promise.all(types.map(async (tp) => {
+      try {
+        const r = await fetch(`/api/transactions?type=${encodeURIComponent(tp)}`);
+        if (!r.ok) return 0;
+        const d = await r.json();
+        return Number(d.count || 0);
+      } catch (_) {
+        return 0;
+      }
+    }));
+    backendCounts = { all: results[0], approved: results[1], hold: results[2], high: results[3] };
+  }
+
+  async function loadTransactionsFromBackend() {
+    const listEl = document.getElementById("overviewTxnList");
+    listEl.innerHTML = `<div class="empty-msg">Loading live database records...</div>`;
+
+    try {
+      const [allRes] = await Promise.all([
+        fetch("/api/transactions?type=all"),
+        fetchBackendCounts()
+      ]);
+
+      if (!allRes.ok) throw new Error("Failed to load /api/transactions");
+      const payload = await allRes.json();
+      const rows = Array.isArray(payload.transactions) ? payload.transactions : [];
+      txns = rows.map(normalizeTxn);
+
+      const validTh = txns.find((t) => Number.isFinite(t.threshold) && t.threshold > 0);
+      if (validTh) {
+        currentThreshold = validTh.threshold;
+        const slider = document.getElementById("thresholdSlider");
+        if (slider) slider.value = Math.min(1.8, Math.max(0.5, currentThreshold)).toFixed(2);
+        const sLabel = document.getElementById("sliderValueLabel");
+        if (sLabel) sLabel.textContent = currentThreshold.toFixed(4);
+      }
+
+      updateKPIs();
+      renderOverviewStream(document.getElementById("globalSearch").value);
+      renderErrorScoreChart();
+      renderMonthlyChart();
+      if (currentView === "analytics") renderAnalyticsView();
+      if (currentView === "history") renderHistoryTable();
+      if (currentView === "customers") renderCustomersView();
+      if (currentView === "twofa") renderTwoFaView();
+    } catch (err) {
+      console.error(err);
+      listEl.innerHTML = `<div class="empty-msg">Unable to connect to Flask API (/api/transactions).</div>`;
+      toast("Backend API load error: " + err.message);
+    }
+  }
+
+  function updateKPIs() {
+    document.getElementById("kpiTotal").textContent = backendCounts.all.toLocaleString("en-IN");
+    document.getElementById("kpiApproved").textContent = backendCounts.approved.toLocaleString("en-IN");
+    document.getElementById("kpiHold").textContent = backendCounts.hold.toLocaleString("en-IN");
+    document.getElementById("kpiHigh").textContent = backendCounts.high.toLocaleString("en-IN");
+    document.getElementById("alertNavBadge").textContent = backendCounts.hold + backendCounts.high;
+    updateProfileCounters();
+  }
+
+  function updateProfileCounters() {
+    const actEl = document.getElementById("profileActionsCount");
+    const openEl = document.getElementById("profileOpenAlerts");
+    if (actEl) actEl.textContent = sessionActionCount;
+    if (openEl) openEl.textContent = backendCounts.hold;
+  }
+
+  function setStreamFilter(filter) {
+    streamFilter = filter;
+    document.querySelectorAll("#overviewFilterTabs .tab-pill").forEach((p) => {
+      p.classList.toggle("active", p.dataset.filter === filter);
+    });
+    ["all", "approved", "hold", "high"].forEach((k) => {
+      document.getElementById("kpi-" + k)?.classList.toggle("active", k === filter);
+    });
+    renderOverviewStream(document.getElementById("globalSearch").value);
+  }
+
+  function createTxnRowHtml(t) {
+    const flaggedClass = t.risk.toLowerCase() === "high" || t.status === "Blocked" ? "flagged" : "";
+    const verifyBtn = t.status === "Hold & Verify"
+      ? `<button class="btn btn-cream btn-sm" onclick="quickTrigger2FA('${safeArg(t.id)}')">Verify</button>`
+      : "";
+    return `
+      <div class="txn-row ${flaggedClass}">
+        <span class="dot ${dotClass(t)}"></span>
+        <div style="min-width:0;">
+          <span class="txn-main-id">${escapeHtml(t.id)}</span>
+          <div class="txn-sub">${escapeHtml(t.merchant)} · ${escapeHtml(t.channel)} · Cust: ${escapeHtml(t.customerId)}</div>
+        </div>
+        <div class="txn-err-cell">
+          <div class="txn-amt">${formatINR(t.amount)}</div>
+          <div class="txn-err">MSE ${t.error.toFixed(4)}</div>
+        </div>
+        <span class="pill-badge ${statusBadgeClass(t.status)}">${escapeHtml(t.status)}</span>
+        <div class="row-actions">
+          <button class="btn btn-espresso btn-sm" onclick="openTxnModal('${safeArg(t.id)}')">View</button>
+          ${verifyBtn}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderOverviewStream(searchQuery = "") {
+    const q = (searchQuery || "").trim().toLowerCase();
+    const filtered = txns.filter((t) => {
+      if (streamFilter === "approved" && t.status !== "Approved") return false;
+      if (streamFilter === "hold" && t.status !== "Hold & Verify") return false;
+      if (streamFilter === "high" && t.risk.toLowerCase() !== "high" && t.status !== "Blocked") return false;
+      if (q) {
+        const hay = `${t.id} ${t.merchant} ${t.customerId} ${t.channel} ${t.device}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const el = document.getElementById("overviewTxnList");
+    el.innerHTML = filtered.length
+      ? filtered.map(createTxnRowHtml).join("")
+      : `<div class="empty-msg">No matching database transactions found.</div>`;
+
+    document.getElementById("liveTxnList").innerHTML = txns.length
+      ? txns.slice(0, 100).map(createTxnRowHtml).join("")
+      : `<div class="empty-msg">Waiting for live transactions...</div>`;
+
+    const alerts = txns.filter((t) => t.status !== "Approved" || t.risk.toLowerCase() === "high");
+    document.getElementById("alertQueueList").innerHTML = alerts.length
+      ? alerts.map(createTxnRowHtml).join("")
+      : `<div class="empty-msg">No pending alerts in database.</div>`;
+  }
+
+  function renderErrorScoreChart() {
+    const box = document.getElementById("errorChartBox");
+    document.getElementById("thresholdReadout").textContent = currentThreshold > 0 ? currentThreshold.toFixed(4) : "—";
+
+    const pts = [...txns].slice(0, 12).reverse();
+    if (!pts.length) {
+      box.innerHTML = `<div class="empty-msg">No reconstruction error data yet.</div>`;
+      return;
+    }
+
+    const W = 440, H = 185, padL = 18, padR = 18, padT = 20, padB = 26;
+    const maxVal = Math.max(0.5, currentThreshold + 0.3, ...pts.map((p) => p.error));
+    const stepX = pts.length > 1 ? (W - padL - padR) / (pts.length - 1) : 0;
+    const yFor = (v) => padT + (1 - v / maxVal) * (H - padT - padB);
+
+    const coords = pts.map((p, i) => ({
+      x: pts.length > 1 ? padL + i * stepX : W / 2,
+      y: yFor(p.error),
+      t: p
+    }));
+
+    let lineD = `M ${coords[0].x} ${coords[0].y}`;
+    for (let i = 1; i < coords.length; i++) {
+      const cx = (coords[i - 1].x + coords[i].x) / 2;
+      lineD += ` C ${cx} ${coords[i - 1].y}, ${cx} ${coords[i].y}, ${coords[i].x} ${coords[i].y}`;
+    }
+    const areaD = `${lineD} L ${coords[coords.length - 1].x} ${H - padB} L ${coords[0].x} ${H - padB} Z`;
+    const thY = yFor(currentThreshold);
+
+    const spikes = coords.map((c) => {
+      const isHigh = currentThreshold > 0 && c.t.error > currentThreshold;
+      if (isHigh) {
+        return `<circle cx="${c.x}" cy="${c.y}" r="10" fill="rgba(221,122,98,0.18)"/>
+                <circle cx="${c.x}" cy="${c.y}" r="4.5" fill="#dd7a62" stroke="#fff" stroke-width="1.4">
+                  <title>${escapeHtml(c.t.id)} · MSE ${c.t.error.toFixed(4)}</title>
+                </circle>`;
+      }
+      return `<circle cx="${c.x}" cy="${c.y}" r="3" fill="#8b7359"><title>${escapeHtml(c.t.id)} · MSE ${c.t.error.toFixed(4)}</title></circle>`;
+    }).join("");
+
+    box.innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" aria-label="Reconstruction Error Chart">
+        <defs>
+          <linearGradient id="errArea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#c9a57e" stop-opacity="0.34"/>
+            <stop offset="100%" stop-color="#c9a57e" stop-opacity="0.02"/>
+          </linearGradient>
+        </defs>
+        <path d="${areaD}" fill="url(#errArea)"/>
+        ${currentThreshold > 0 ? `
+          <line x1="${padL}" y1="${thY}" x2="${W - padR}" y2="${thY}" stroke="#9c8976" stroke-dasharray="5 5" stroke-width="1.3"/>
+          <text x="${W - padR}" y="${Math.max(12, thY - 5)}" text-anchor="end" font-size="10" fill="#7c6c5a" font-weight="600">Threshold ${currentThreshold.toFixed(4)}</text>
+        ` : ""}
+        <path d="${lineD}" fill="none" stroke="#8c7155" stroke-width="2.4" stroke-linecap="round"/>
+        ${spikes}
+      </svg>
+    `;
+  }
+
+  function aggregateMonthlyData() {
+    const buckets = new Map();
+    txns.forEach((t) => {
+      const d = t.parsedDate;
+      const key = d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}` : "undated";
+      const label = d ? d.toLocaleString("en-IN", { month: "short", year: "2-digit" }) : "N/A";
+      if (!buckets.has(key)) {
+        buckets.set(key, { key, m: label, approved: 0, hold: 0, fraud: 0, amtApproved: 0, amtHold: 0, amtFraud: 0 });
+      }
+      const b = buckets.get(key);
+      if (t.status === "Approved") { b.approved++; b.amtApproved += t.amount; }
+      else if (t.status === "Hold & Verify") { b.hold++; b.amtHold += t.amount; }
+      else { b.fraud++; b.amtFraud += t.amount; }
+    });
+    return Array.from(buckets.values()).sort((a, b) => a.key.localeCompare(b.key));
+  }
+
+  function buildMonthlySvg(height = 190) {
+    const data = aggregateMonthlyData();
+    if (!data.length) return `<div class="empty-msg">No dated transactions in database yet.</div>`;
+
+    const W = 500, H = height, padL = 16, padR = 12, padT = 16, padB = 28;
+    const isAmt = monthlyMode === "amount";
+    const totals = data.map((d) => isAmt ? (d.amtApproved + d.amtHold + d.amtFraud) : (d.approved + d.hold + d.fraud));
+    const maxT = Math.max(1, ...totals) * 1.15;
+    const slot = (W - padL - padR) / data.length;
+    const bw = Math.min(54, slot * 0.56);
+    const plotH = H - padT - padB;
+
+    const bars = data.map((d, i) => {
+      const a = isAmt ? d.amtApproved : d.approved;
+      const h = isAmt ? d.amtHold : d.hold;
+      const f = isAmt ? d.amtFraud : d.fraud;
+      const hA = (a / maxT) * plotH;
+      const hH = (h / maxT) * plotH;
+      const hF = (f / maxT) * plotH;
+      const x = padL + i * slot + (slot - bw) / 2;
+      const yA = H - padB - hA;
+      const yH = yA - hH;
+      const yF = yH - hF;
+      const tip = isAmt
+        ? `${d.m}: Approved ${formatINR(a)}, Hold ${formatINR(h)}, Blocked ${formatINR(f)}`
+        : `${d.m}: Approved ${a}, Hold ${h}, Blocked ${f}`;
+      return `
+        <g>
+          <title>${escapeHtml(tip)}</title>
+          <rect x="${x}" y="${yA}" width="${bw}" height="${hA}" rx="3" fill="#7ea387"/>
+          <rect x="${x}" y="${yH}" width="${bw}" height="${hH}" rx="2" fill="#dfb478"/>
+          <rect x="${x}" y="${yF}" width="${bw}" height="${hF}" rx="3" fill="#dd7a62"/>
+          <text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#7c6f62" font-weight="600">${escapeHtml(d.m)}</text>
+        </g>
+      `;
+    }).join("");
+
+    return `
+      <svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" aria-label="Monthly Transactions Breakdown">
+        <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#e3dacb" stroke-width="1"/>
+        ${bars}
+      </svg>
+    `;
+  }
+
+  function renderMonthlyChart() {
+    document.getElementById("monthlySubtitle").textContent = monthlyMode === "count"
+      ? "Live DB monthly count breakdown"
+      : "Live DB monthly amount (₹)";
+    document.getElementById("monthlyChartBox").innerHTML = buildMonthlySvg(190);
+  }
+
+  function setMonthlyMode(mode) {
+    monthlyMode = mode;
+    ["modeCountBtn", "anaCountBtn"].forEach((id) => document.getElementById(id)?.classList.toggle("active", mode === "count"));
+    ["modeAmtBtn", "anaAmtBtn"].forEach((id) => document.getElementById(id)?.classList.toggle("active", mode === "amount"));
+    renderMonthlyChart();
+    const anaBox = document.getElementById("analyticsMonthlyBox");
+    if (anaBox) anaBox.innerHTML = buildMonthlySvg(240);
+  }
+
+  function toggleLiveSimulation() {
+    liveActive = !liveActive;
+    document.getElementById("liveDot").classList.toggle("paused", !liveActive);
+    document.getElementById("liveText").textContent = liveActive ? "Live Connected" : "UI Paused";
+    const pauseBtn = document.getElementById("pauseStreamBtn");
+    if (pauseBtn) pauseBtn.textContent = liveActive ? "Pause Feed" : "Resume Feed";
+    toast(liveActive ? "Live Socket.IO updates resumed." : "UI updates paused (backend stream continues).");
+  }
+
+  async function quickTrigger2FA(encodedId) {
+    const id = decodeURIComponent(encodedId);
+    try {
+      const res = await fetch(`/api/transactions/${encodeURIComponent(id)}/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" }
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.error || "Unable to start verification.");
+        return;
+      }
+      sessionActionCount++;
+      addAudit("admin", "2FA_TRIGGER", id, `Verification ID ${data.verification_id} (${data.verification_status})`);
+      toast(`Android BiometricPrompt triggered for ${id} (VER-${data.verification_id}).`);
+    } catch (err) {
+      toast("Verification API error.");
+    }
+  }
+
+  async function openTxnModal(encodedId) {
+    const id = decodeURIComponent(encodedId);
+    activeTxnId = id;
+    document.getElementById("txnModal").classList.add("show");
+    document.getElementById("modalInfoRows").innerHTML = `<div class="empty-msg">Loading from backend...</div>`;
+    document.getElementById("modalXaiBars").innerHTML = "";
+    document.getElementById("modalBaseline").textContent = "";
+
+    try {
+      const res = await fetch(`/api/transactions/${encodeURIComponent(id)}`);
+      const payload = await res.json();
+      if (!res.ok) throw new Error(payload.error || "Transaction not found");
+
+      const t = normalizeTxn(payload.transaction || payload);
+      const rBadge = document.getElementById("modalRiskBadge");
+      rBadge.textContent = t.risk + " Risk";
+      rBadge.className = "pill-badge " + (t.risk.toLowerCase() === "high" ? "b-high" : "b-approved");
+
+      const sBadge = document.getElementById("modalStatusBadge");
+      sBadge.textContent = t.status;
+      sBadge.className = "pill-badge " + statusBadgeClass(t.status);
+
+      const rows = [
+        ["TXN ID", t.id],
+        ["Customer ID", t.customerId],
+        ["Merchant ID", t.merchant],
+        ["Amount", formatINR(t.amount)],
+        ["Channel", t.channel],
+        ["Device Type", t.device],
+        ["Geo Distance", t.geoDistance !== undefined && t.geoDistance !== null ? String(t.geoDistance) : "Not provided"],
+        ["IP Risk Score", t.ipRisk !== undefined && t.ipRisk !== null ? String(t.ipRisk) : "Not provided"],
+        ["International", t.isInternational !== undefined && t.isInternational !== null ? (Number(t.isInternational) === 1 ? "Yes" : "No") : "—"],
+        ["Time", t.time]
+      ];
+
+      document.getElementById("modalInfoRows").innerHTML = rows.map(([k, v]) => `
+        <div class="info-row">
+          <span class="info-label">${escapeHtml(k)}</span>
+          <div class="info-val">${escapeHtml(v)}</div>
+        </div>
+      `).join("");
+
+      const th = t.threshold > 0 ? t.threshold : currentThreshold;
+      const above = th > 0 && t.error > th;
+      const ratioPct = th > 0 ? Math.min(100, Math.round((t.error / (th * 1.6)) * 100)) : 50;
+
+      document.getElementById("modalErrorMeta").textContent =
+        `Reconstruction Error: ${t.error.toFixed(4)} vs Threshold: ${th.toFixed(4)} (${above ? "Above Cutoff — Anomaly" : "Below Cutoff — Normal"})`;
+
+      document.getElementById("modalXaiBars").innerHTML = `
+        <div class="progress-row">
+          <div class="progress-label"><span>MSE vs Cutoff Ratio</span><span>${t.error.toFixed(4)}</span></div>
+          <div class="progress-track"><div class="progress-fill" style="width:${ratioPct}%;background:${above ? "#dd7a62" : "#7ea387"};"></div></div>
+        </div>
+        ${t.xaiList.length
+          ? t.xaiList.map((reason, idx) => `<div class="info-val" style="margin-top:8px;font-size:12px;">${idx + 1}. ${escapeHtml(reason)}</div>`).join("")
+          : `<div class="card-sub">No XAI explanation stored for this row.</div>`
+        }
+      `;
+
+      document.getElementById("modalBaseline").innerHTML =
+        `Amount deviation from user mean: <strong>${t.amountDev !== undefined && t.amountDev !== null ? Number(t.amountDev).toFixed(2) : "N/A"}</strong><br/>` +
+        `Txn count (1h / 24h): <strong>${t.txn1h ?? "—"} / ${t.txn24h ?? "—"}</strong><br/>` +
+        `Failed txns (24h): <strong>${t.failed24h ?? "—"}</strong>`;
+
+      document.getElementById("modalRemarks").value = "";
+    } catch (err) {
+      document.getElementById("modalInfoRows").innerHTML = `<div class="empty-msg">${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  function closeTxnModal() {
+    document.getElementById("txnModal").classList.remove("show");
+  }
+
+  async function applyDecision(targetStatus) {
+    if (!activeTxnId) return;
+    const remark = document.getElementById("modalRemarks").value.trim();
+
+    if (targetStatus === "Hold & Verify") {
+      await quickTrigger2FA(safeArg(activeTxnId));
+      await loadTransactionsFromBackend();
+      return openTxnModal(safeArg(activeTxnId));
+    }
+
+    const apiStatus = targetStatus === "Approved" ? "APPROVED" : "REJECTED";
+    try {
+      const vRes = await fetch(`/api/transactions/${encodeURIComponent(activeTxnId)}/verifications`);
+      const vData = await vRes.json();
+      const events = Array.isArray(vData.verification_events) ? vData.verification_events : [];
+      const targetEvent = events.find((ev) => String(ev.verification_status || ev.status || "").toUpperCase() === "PENDING") || events[0];
+      const verId = targetEvent ? (targetEvent.id ?? targetEvent.verification_id) : null;
+
+      if (!verId) {
+        toast("Pehle 'Hold & Verify' click karke verification request create karein (backend ko verification_id chahiye).");
+        return;
+      }
+
+      const uRes = await fetch(`/api/verifications/${encodeURIComponent(verId)}/status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: apiStatus, transaction_id: activeTxnId })
+      });
+      const uData = await uRes.json();
+      if (!uRes.ok) throw new Error(uData.error || "Status update failed");
+
+      sessionActionCount++;
+      addAudit("admin", apiStatus, activeTxnId, remark || `Verification #${verId} updated to ${apiStatus}`);
+      toast(`${activeTxnId} updated to ${apiStatus} in SQLite.`);
+      await loadTransactionsFromBackend();
+      openTxnModal(safeArg(activeTxnId));
+    } catch (err) {
+      toast("Update error: " + err.message);
+    }
+  }
+
+  async function computePreviewHash(text) {
+    try {
+      if (window.crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32).toUpperCase();
+      }
+    } catch (_) {}
+    return "LOCAL-HASH-UNAVAILABLE";
+  }
+
+  async function openReceiptModal() {
+    if (!activeTxnId) return;
+    try {
+      const [txRes, vRes] = await Promise.all([
+        fetch(`/api/transactions/${encodeURIComponent(activeTxnId)}`),
+        fetch(`/api/transactions/${encodeURIComponent(activeTxnId)}/verifications`)
+      ]);
+      const payload = await txRes.json();
+      if (!txRes.ok) throw new Error(payload.error || "Unable to fetch transaction");
+      const t = normalizeTxn(payload.transaction || payload);
+      const vPayload = vRes.ok ? await vRes.json() : { verification_events: [] };
+      const events = Array.isArray(vPayload.verification_events) ? vPayload.verification_events : [];
+      const latestEv = events[0];
+      const remark = document.getElementById("modalRemarks").value.trim();
+
+      const stampClass = t.status === "Approved" ? "ok" : (t.status === "Hold & Verify" ? "hold" : "");
+      const stampText = t.status === "Approved" ? "APPROVED" : (t.status === "Hold & Verify" ? "ON HOLD" : "BLOCKED");
+      const reportId = "FR-" + t.id.replace(/[^0-9A-Za-z]/g, "").slice(-8);
+      const generatedAt = nowIST();
+      const digest = await computePreviewHash(`${reportId}|${t.id}|${t.amount}|${t.status}|${t.error}|${generatedAt}`);
+
+      document.getElementById("receiptPaperContent").innerHTML = `
+        <div class="paper-header">
+          <h2>Transaction Forensic Slip</h2>
+          <p>Zero-Day Online Payment Fraud Detection Console</p>
+          <p>Report ID: ${escapeHtml(reportId)} | Generated: ${escapeHtml(generatedAt)}</p>
+          <span class="paper-conf">CONFIDENTIAL — FORENSIC COPY</span>
+        </div>
+
+        <div class="paper-stamp ${stampClass}">${escapeHtml(stampText)}</div>
+
+        <table class="paper-table">
+          <tr><td>Transaction ID</td><td>${escapeHtml(t.id)}</td></tr>
+          <tr><td>Customer ID</td><td>${escapeHtml(t.customerId)}</td></tr>
+          <tr><td>Merchant ID</td><td>${escapeHtml(t.merchant)}</td></tr>
+          <tr><td>Amount (INR)</td><td><strong>${escapeHtml(formatINR(t.amount))}</strong></td></tr>
+          <tr><td>Payment Channel</td><td>${escapeHtml(t.channel)}</td></tr>
+          <tr><td>Device Type</td><td>${escapeHtml(t.device)}</td></tr>
+          <tr><td>Date &amp; Time</td><td>${escapeHtml(t.time)}</td></tr>
+          <tr><td>Geo Distance</td><td>${escapeHtml(t.geoDistance ?? "N/A")}</td></tr>
+          <tr><td>IP Risk Score</td><td>${escapeHtml(t.ipRisk ?? "N/A")}</td></tr>
+          <tr><td>Biometric 2FA</td><td>${escapeHtml(latestEv ? (latestEv.verification_status || latestEv.status || "RECORDED") : "No event logged")}</td></tr>
+          <tr><td>UPI Handle / UTR</td><td>Not stored in current backend schema</td></tr>
+        </table>
+
+        <div class="paper-section-title">Autoencoder &amp; Explainable AI Summary</div>
+        <table class="paper-table">
+          <tr><td>Reconstruction Error</td><td>${t.error.toFixed(4)}</td></tr>
+          <tr><td>Anomaly Threshold</td><td>${(t.threshold > 0 ? t.threshold : currentThreshold).toFixed(4)}</td></tr>
+          <tr><td>Risk Classification</td><td>${escapeHtml(t.risk.toUpperCase())} RISK</td></tr>
+        </table>
+        <ul class="paper-list">
+          ${t.xaiList.length
+            ? t.xaiList.map((reason) => `<li>${escapeHtml(reason)}</li>`).join("")
+            : `<li>No explanation text recorded.</li>`
+          }
+        </ul>
+
+        <div class="paper-section-title">Investigator Remarks &amp; Sign-Off</div>
+        <p style="font-size:11.5px;line-height:1.5;min-height:24px;">
+          ${escapeHtml(remark || "No manual remark entered.")}
+        </p>
+
+        <div class="paper-sign">
+          <div>Reviewed By: <strong>admin</strong><br/>Status: ${escapeHtml(t.status)}</div>
+          <div style="text-align:right;">System Generated Copy<br/>No physical signature required</div>
+        </div>
+
+        <div class="paper-hash">DOC INTEGRITY (SHA-256 Prefix): ${escapeHtml(digest)}</div>
+      `;
+
+      addAudit("admin", "REPORT_VIEW", t.id, `Opened forensic slip ${reportId}`);
+      document.getElementById("receiptModal").classList.add("show");
+    } catch (err) {
+      toast("Receipt error: " + err.message);
+    }
+  }
+
+  function closeReceiptModal() {
+    document.getElementById("receiptModal").classList.remove("show");
+  }
+
+  function printReceipt() {
+    window.print();
+  }
+
+  function renderAnalyticsView() {
+    const flaggedTxns = txns.filter((t) => t.status !== "Approved" || t.risk.toLowerCase() === "high");
+    const holdAmt = txns.filter((t) => t.status === "Hold & Verify").reduce((s, t) => s + t.amount, 0);
+    const blockedAmt = txns.filter((t) => t.status === "Blocked").reduce((s, t) => s + t.amount, 0);
+
+    document.getElementById("analyticsSummaryCards").innerHTML = `
+      <div class="card"><div class="card-sub">Flagged / High-Risk Count</div><div class="kpi-val" style="margin-top:6px;">${flaggedTxns.length}</div></div>
+      <div class="card"><div class="card-sub">Hold &amp; Verify Amount</div><div class="kpi-val" style="margin-top:6px;">${formatINR(holdAmt)}</div></div>
+      <div class="card"><div class="card-sub">Blocked Amount</div><div class="kpi-val" style="margin-top:6px;">${formatINR(blockedAmt)}</div></div>
+    `;
+
+    document.getElementById("analyticsMonthlyBox").innerHTML = buildMonthlySvg(240);
+
+    const chMap = {};
+    flaggedTxns.forEach((t) => { chMap[t.channel] = (chMap[t.channel] || 0) + 1; });
+    const totalF = Math.max(1, flaggedTxns.length);
+    const chEntries = Object.entries(chMap).sort((a, b) => b[1] - a[1]);
+    document.getElementById("channelBars").innerHTML = chEntries.length
+      ? chEntries.map(([ch, cnt]) => {
+          const pct = Math.round((cnt / totalF) * 100);
+          return `<div class="progress-row">
+            <div class="progress-label"><span>${escapeHtml(ch)}</span><span>${cnt} alerts (${pct}%)</span></div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:#dd7a62;"></div></div>
+          </div>`;
+        }).join("")
+      : `<div class="empty-msg">No flagged channel data yet.</div>`;
+
+    const hourBuckets = [0, 0, 0, 0, 0, 0];
+    const hourLabels = ["12–4 AM", "4–8 AM", "8–12 PM", "12–4 PM", "4–8 PM", "8–12 AM"];
+    flaggedTxns.forEach((t) => {
+      if (t.parsedDate) hourBuckets[Math.floor(t.parsedDate.getHours() / 4)]++;
+    });
+    const maxH = Math.max(1, ...hourBuckets);
+    document.getElementById("peakHoursBox").innerHTML = `
+      <svg viewBox="0 0 360 180" width="100%" height="100%">
+        ${hourBuckets.map((v, i) => {
+          const x = 18 + i * 56;
+          const bh = (v / maxH) * 125;
+          const col = v > 0 && v === maxH ? "#dd7a62" : "#c6a47e";
+          return `<rect x="${x}" y="${150 - bh}" width="34" height="${Math.max(2, bh)}" rx="6" fill="${col}"><title>${hourLabels[i]}: ${v} alerts</title></rect>
+                  <text x="${x + 17}" y="168" text-anchor="middle" font-size="10" fill="#6e6358" font-weight="600">${hourLabels[i]}</text>`;
+        }).join("")}
+      </svg>
+    `;
+  }
+
+  function renderHistoryTable() {
+    const q = document.getElementById("histSearch").value.trim().toLowerCase();
+    const st = document.getElementById("histStatus").value;
+    const ch = document.getElementById("histChannel").value.toLowerCase();
+
+    const rows = txns.filter((t) => {
+      if (st !== "all" && t.status !== st) return false;
+      if (ch !== "all" && !t.channel.toLowerCase().includes(ch)) return false;
+      if (q && !`${t.id} ${t.customerId} ${t.merchant} ${t.channel} ${t.device}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    document.getElementById("historyTableBody").innerHTML = rows.length
+      ? rows.map((t) => `
+        <tr>
+          <td><strong>${escapeHtml(t.id)}</strong></td>
+          <td>${escapeHtml(t.customerId)}</td>
+          <td>${escapeHtml(t.merchant)}</td>
+          <td>${escapeHtml(t.channel)}</td>
+          <td><strong>${formatINR(t.amount)}</strong></td>
+          <td>${t.error.toFixed(4)}</td>
+          <td><span class="pill-badge ${t.risk.toLowerCase() === "high" ? "b-high" : "b-approved"}">${escapeHtml(t.risk)}</span></td>
+          <td><span class="pill-badge ${statusBadgeClass(t.status)}">${escapeHtml(t.status)}</span></td>
+          <td><button class="btn btn-espresso btn-sm" onclick="openTxnModal('${safeArg(t.id)}')">View</button></td>
+        </tr>
+      `).join("")
+      : `<tr><td colspan="9" class="empty-msg">No matching database records found.</td></tr>`;
+  }
+
+  function exportHistoryCsv() {
+    const header = ["TXN ID", "Customer ID", "Merchant ID", "Channel", "Device", "Amount INR", "Error Score", "Threshold", "Risk", "Status", "Time"];
+    const lines = txns.map((t) => [t.id, t.customerId, t.merchant, t.channel, t.device, t.amount, t.error, t.threshold, t.risk, t.status, t.time]
+      .map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","));
+    const blob = new Blob([header.join(",") + "\n" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "fraud_history_live.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    addAudit("admin", "CSV_EXPORT", "History", `Exported ${txns.length} live database rows`);
+    toast("CSV exported from live backend records.");
+  }
+
+  async function renderCustomersView() {
+    const grid = document.getElementById("customersGrid");
+    const ids = Array.from(new Set(txns.map((t) => t.customerId).filter((x) => x && x !== "N/A"))).slice(0, 12);
+    if (!ids.length) {
+      grid.innerHTML = `<div class="empty-msg">No customer IDs found yet in transactions.</div>`;
+      return;
+    }
+    grid.innerHTML = `<div class="empty-msg">Fetching registered profiles from backend...</div>`;
+
+    const cards = await Promise.all(ids.map(async (cid) => {
+      const txnCnt = txns.filter((t) => t.customerId === cid).length;
+      const flagged = txns.filter((t) => t.customerId === cid && t.risk.toLowerCase() === "high").length;
+      try {
+        const r = await fetch(`/api/customers/${encodeURIComponent(cid)}`);
+        if (!r.ok) {
+          return `<div class="inner-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div><strong>Customer ${escapeHtml(cid)}</strong><div class="card-sub">Not yet registered in customers table</div></div>
+              <span class="pill-badge ${flagged ? "b-high" : "b-approved"}">${txnCnt} txns</span>
+            </div>
+          </div>`;
+        }
+        const d = await r.json();
+        const cust = d.customer || {};
+        const devices = Array.isArray(d.registered_devices) ? d.registered_devices : [];
+        return `<div class="inner-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div><strong>${escapeHtml(cust.full_name || cid)}</strong><div class="card-sub">${escapeHtml(cid)} · ${escapeHtml(cust.account_reference || "—")}</div></div>
+            <span class="pill-badge ${flagged ? "b-high" : "b-approved"}">${flagged ? flagged + " Flagged" : "Clean"}</span>
+          </div>
+          <div class="card-sub" style="margin-bottom:6px;">Registered Devices (${txnCnt} txns)</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            ${devices.length
+              ? devices.map((dv) => `<span class="pill-badge b-neutral">${escapeHtml(dv.device_model || dv.device_identifier || dv.device_type || "Device")}</span>`).join("")
+              : `<span class="card-sub">No enrolled devices</span>`
+            }
+          </div>
+        </div>`;
+      } catch (_) {
+        return "";
+      }
+    }));
+
+    grid.innerHTML = cards.join("") || `<div class="empty-msg">Unable to load customer profiles.</div>`;
+  }
+
+  async function renderTwoFaView() {
+    const tbody = document.getElementById("twoFaTableBody");
+    const targets = txns.filter((t) => t.status !== "Approved" || t.risk.toLowerCase() === "high").slice(0, 15);
+    if (!targets.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">No high-risk/hold transactions to check 2FA events for.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">Loading verification events...</td></tr>`;
+
+    const allRows = [];
+    await Promise.all(targets.map(async (t) => {
+      try {
+        const r = await fetch(`/api/transactions/${encodeURIComponent(t.id)}/verifications`);
+        if (!r.ok) return;
+        const d = await r.json();
+        (d.verification_events || []).forEach((ev) => {
+          const st = String(ev.verification_status || ev.status || "PENDING").toUpperCase();
+          allRows.push(`<tr>
+            <td>VER-${escapeHtml(ev.id ?? ev.verification_id ?? "—")}</td>
+            <td><strong>${escapeHtml(t.id)}</strong></td>
+            <td>${escapeHtml(t.customerId)}</td>
+            <td>${escapeHtml(ev.verification_method || "Android BiometricPrompt")}</td>
+            <td><span class="pill-badge ${st === "APPROVED" ? "b-approved" : (st === "PENDING" ? "b-hold" : "b-high")}">${escapeHtml(st)}</span></td>
+            <td>${escapeHtml(ev.created_at || ev.timestamp || "—")}</td>
+            <td><button class="btn btn-cream btn-sm" onclick="openTxnModal('${safeArg(t.id)}')">Inspect</button></td>
+          </tr>`);
+        });
+      } catch (_) {}
+    }));
+
+    tbody.innerHTML = allRows.length
+      ? allRows.join("")
+      : `<tr><td colspan="7" class="empty-msg">No BiometricPrompt events triggered yet. Click "Verify" on any Hold &amp; Verify row.</td></tr>`;
+  }
+
+  function addAudit(actor, action, target, detail) {
+    auditLogs.unshift({ time: nowIST(), actor, action, target, detail });
+    if (currentView === "audit") renderAuditView();
+  }
+
+  function renderAuditView() {
+    document.getElementById("auditTableBody").innerHTML = auditLogs.length
+      ? auditLogs.map((a) => `
+        <tr>
+          <td>${escapeHtml(a.time)}</td>
+          <td><strong>${escapeHtml(a.actor)}</strong></td>
+          <td><span class="pill-badge b-neutral">${escapeHtml(a.action)}</span></td>
+          <td>${escapeHtml(a.target)}</td>
+          <td>${escapeHtml(a.detail)}</td>
+        </tr>
+      `).join("")
+      : `<tr><td colspan="5" class="empty-msg">Actions you take in this session will log here (persistent DB audit table pending).</td></tr>`;
+  }
+
+  function previewThreshold(val) {
+    document.getElementById("sliderValueLabel").textContent = Number(val).toFixed(4);
+  }
+
+  function saveThreshold() {
+    currentThreshold = Number(document.getElementById("thresholdSlider").value);
+    addAudit("admin", "THRESHOLD_PREVIEW", "Error Chart", `Visual cutoff set to ${currentThreshold.toFixed(4)}`);
+    renderErrorScoreChart();
+    toast("Chart cutoff updated locally (backend threshold.joblib API abhi add karna baaki hai).");
+  }
+
+  function initSocket() {
+    if (typeof io !== "function") {
+      document.getElementById("liveText").textContent = "Socket.IO Missing";
+      document.getElementById("liveDot").classList.add("paused");
+      return;
+    }
+    socket = io();
+
+    socket.on("connect", () => {
+      document.getElementById("liveDot").classList.remove("paused");
+      document.getElementById("liveText").textContent = "Live Connected";
+    });
+
+    socket.on("disconnect", () => {
+      document.getElementById("liveDot").classList.add("paused");
+      document.getElementById("liveText").textContent = "Disconnected";
+    });
+
+    socket.on("connect_error", () => {
+      document.getElementById("liveDot").classList.add("paused");
+      document.getElementById("liveText").textContent = "Connection Error";
+    });
+
+    socket.on("new_transaction", async (data) => {
+      if (!liveActive) return;
+      const item = normalizeTxn(data);
+      if (!txns.some((x) => x.id === item.id)) {
+        txns.unshift(item);
+        if (txns.length > 250) txns.pop();
+      }
+      await fetchBackendCounts();
+      updateKPIs();
+      renderOverviewStream(document.getElementById("globalSearch").value);
+      renderErrorScoreChart();
+      renderMonthlyChart();
+      if (currentView === "history") renderHistoryTable();
+      if (currentView === "analytics") renderAnalyticsView();
+    });
+  }
+
+  function refreshAll() {
+    return loadTransactionsFromBackend();
+  }
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    await loadTransactionsFromBackend();
+    renderAuditView();
+    initSocket();
+  });
+</script>
+</body>
+</html>

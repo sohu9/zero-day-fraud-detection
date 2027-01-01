@@ -1,6 +1,8 @@
 import os
 from datetime import datetime
-
+import hmac
+from functools import wraps
+from flask import Flask, request, jsonify, render_template, session, redirect, url_for
 import joblib
 import numpy as np
 import pandas as pd
@@ -19,7 +21,6 @@ from database import (
     get_verification_events,
     update_verification_status
 )
-from flask import Flask, request, jsonify, render_template
 from flask_socketio import SocketIO
 from flask_cors import CORS
 
@@ -27,6 +28,18 @@ from data_pipeline import add_time_features, ID_COLUMNS, TARGET_COLUMN
 
 
 app = Flask(__name__)
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev-local-secret-change-in-prod")
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
+
+
+def login_required(view_func):
+    @wraps(view_func)
+    def wrapper(*args, **kwargs):
+        if "user" not in session:
+            return redirect(url_for("home"))
+        return view_func(*args, **kwargs)
+    return wrapper
 init_database()
 CORS(app)
 
@@ -537,18 +550,50 @@ def handle_connect():
         socketio.start_background_task(
             background_transaction_stream
         )
-
-
+        
 # ============================================================
-# HOME
+# HOME & AUTH ROUTES
 # ============================================================
 
 @app.route("/", methods=["GET"])
 def home():
+    if "user" in session:
+        return redirect(url_for("dashboard"))
+    return render_template("login.html")
 
-    return render_template(
-        "index.html"
-    )
+
+@app.route("/login", methods=["GET"])
+def login_page():
+    return redirect(url_for("home"))
+
+
+@app.route("/api/login", methods=["POST"])
+def api_login():
+    data = request.get_json(silent=True) or {}
+    username = str(data.get("account_id") or data.get("username") or "").strip()
+    password = str(data.get("password") or "")
+
+    if not (
+        hmac.compare_digest(username, ADMIN_USERNAME)
+        and hmac.compare_digest(password, ADMIN_PASSWORD)
+    ):
+        return jsonify({"success": False, "error": "Invalid username or password."}), 401
+
+    session["user"] = username
+    session.permanent = bool(data.get("remember"))
+    return jsonify({"success": True, "user": username, "redirect": "/dashboard"})
+
+
+@app.route("/dashboard", methods=["GET"])
+@login_required
+def dashboard():
+    return render_template("dashboard.html")
+
+
+@app.route("/logout", methods=["GET"])
+def logout():
+    session.clear()
+    return redirect(url_for("home"))
 
 
 # ============================================================
