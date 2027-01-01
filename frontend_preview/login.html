@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intelligent Payment Security — Admin Portal Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Outer canvas & shell */
+      --bg-outer-1: #f5f1ea;
+      --bg-outer-2: #e7dfd2;
+      --shell-bg: #faf8f3;
+      --shell-border: rgba(255, 255, 255, 0.9);
+
+      /* Left champagne skeuomorphic panel */
+      --champagne-top: #ece0cf;
+      --champagne-mid: #e0cfba;
+      --champagne-bottom: #c9b092;
+      --champagne-rim: rgba(164, 134, 96, 0.45);
+
+      /* Typography & tones */
+      --ink-dark: #231c16;
+      --ink-bronze: #63503b;
+      --ink-muted: #6c6157;
+      --ink-label: #3a3027;
+      --ink-soft: #85786c;
+
+      /* Tactile surfaces & controls */
+      --input-bg: #f1ece3;
+      --pill-surface: #f4eee5;
+      --espresso-top: #463427;
+      --espresso-mid: #312319;
+      --espresso-bot: #1f150f;
+      --divider: #e7dfd3;
+
+      /* Status accents */
+      --ok-bg: #e5f3eb;
+      --ok-ink: #1b653c;
+      --err-bg: #fae9e4;
+      --err-ink: #9c341d;
+
+      /* Soft skeuomorphic shadows */
+      --shadow-shell:
+        0 30px 70px rgba(92, 72, 48, 0.16),
+        0 8px 20px rgba(92, 72, 48, 0.08),
+        inset 0 2px 1px rgba(255, 255, 255, 0.95),
+        inset 0 -2px 6px rgba(154, 134, 108, 0.12);
+
+      --shadow-inset:
+        inset 2.5px 2.5px 6px rgba(140, 120, 96, 0.18),
+        inset -2.5px -2.5px 6px rgba(255, 255, 255, 0.92);
+
+      --shadow-raised-pill:
+        0 4px 10px rgba(112, 86, 56, 0.14),
+        -2px -2px 5px rgba(255, 255, 255, 0.65),
+        inset 0 1px 1px rgba(255, 255, 255, 0.85);
+
+      --shadow-espresso:
+        0 10px 22px rgba(42, 29, 20, 0.34),
+        0 3px 6px rgba(42, 29, 20, 0.2),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.24),
+        inset 0 -2px 3px rgba(0, 0, 0, 0.38);
+
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink-dark);
+      background:
+        radial-gradient(circle at 18% 12%, #f8f5ef 0%, var(--bg-outer-1) 42%, var(--bg-outer-2) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Main split container (#loginScreen ID preserved) */
+    .login-screen {
+      width: 100%;
+      max-width: 1120px;
+      min-height: 615px;
+      padding: 14px;
+      border-radius: 28px;
+      background: linear-gradient(155deg, #fdfcf9 0%, var(--shell-bg) 55%, #f3eee5 100%);
+      border: 1.5px solid var(--shell-border);
+      box-shadow: var(--shadow-shell);
+      display: grid;
+      grid-template-columns: 49% 51%;
+      overflow: hidden;
+      animation: shellEnter 0.6s var(--ease) both;
+    }
+
+    /* =====================================================
+       LEFT CHAMPAGNE SHOWCASE PANEL
+    ===================================================== */
+    .showcase-panel {
+      position: relative;
+      border-radius: 20px;
+      background:
+        radial-gradient(ellipse at 25% 18%, rgba(255, 250, 242, 0.85) 0%, rgba(242, 232, 217, 0.25) 45%, transparent 72%),
+        linear-gradient(160deg, var(--champagne-top) 0%, var(--champagne-mid) 52%, var(--champagne-bottom) 100%);
+      border: 1.5px solid var(--champagne-rim);
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.72),
+        inset 0 -10px 26px rgba(138, 108, 72, 0.14),
+        0 8px 20px rgba(120, 94, 62, 0.1);
+      padding: 26px 28px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    /* Subtle neural constellation SVG behind the card */
+    .network-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.9;
+    }
+
+    /* Top header row inside left panel */
+    .panel-top {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .shield-token {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(145deg, #f7f1e7, #e2d4c1);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: var(--shadow-raised-pill);
+      display: grid;
+      place-items: center;
+      color: var(--ink-bronze);
+      flex-shrink: 0;
+    }
+
+    .brand-tagline {
+      font-size: 13px;
+      font-weight: 600;
+      color: #4f4132;
+      letter-spacing: -0.01em;
+    }
+
+    .defense-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: linear-gradient(145deg, #f8f2e8, #e6d8c4);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      box-shadow: var(--shadow-raised-pill);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #4d3e2e;
+      white-space: nowrap;
+    }
+
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #9f7c4f;
+      box-shadow: 0 0 0 3px rgba(159, 124, 79, 0.22);
+    }
+
+    /* Center visual stage: floating frosted card + glowing ribbons */
+    .visual-stage {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 250px;
+      margin: 12px 0;
+    }
+
+    .wave-overlay {
+      position: absolute;
+      inset: -10px -28px;
+      width: calc(100% + 56px);
+      height: calc(100% + 20px);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .frosted-card {
+      position: relative;
+      z-index: 2;
+      width: 315px;
+      max-width: 92%;
+      aspect-ratio: 1.586 / 1;
+      border-radius: 18px;
+      padding: 24px 26px;
+      transform: rotate(-4.5deg) translateY(-6px);
+      background:
+        linear-gradient(135deg, rgba(255, 252, 247, 0.82) 0%, rgba(242, 232, 218, 0.56) 52%, rgba(226, 210, 188, 0.44) 100%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.25px solid rgba(255, 255, 255, 0.82);
+      box-shadow:
+        -12px 26px 40px rgba(102, 78, 48, 0.2),
+        0 4px 12px rgba(102, 78, 48, 0.1),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.95),
+        inset 0 -3px 10px rgba(168, 140, 104, 0.18);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.55s var(--ease);
+    }
+
+    .showcase-panel:hover .frosted-card {
+      transform: rotate(-2.5deg) translateY(-10px);
+    }
+
+    /* Gold metallic EMV chip */
+    .emv-chip {
+      width: 44px;
+      height: 34px;
+      border-radius: 7px;
+      background:
+        linear-gradient(135deg, #ead5a8 0%, #c8a66e 48%, #e2c896 72%, #b08b53 100%);
+      border: 1px solid rgba(116, 86, 44, 0.38);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 248, 228, 0.85),
+        inset 0 -1px 2px rgba(96, 70, 34, 0.35),
+        0 2px 5px rgba(96, 70, 34, 0.18);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .emv-chip svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Raised embossed placeholder bars on card */
+    .card-bars {
+      display: flex;
+      gap: 14px;
+      margin-top: 6px;
+    }
+
+    .card-bar {
+      height: 8px;
+      flex: 1;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 253, 248, 0.95), rgba(226, 214, 198, 0.82));
+      box-shadow:
+        0 2px 4px rgba(116, 92, 62, 0.18),
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.95);
+    }
+
+    .card-bottom-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-bar-short {
+      width: 82px;
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 253, 248, 0.92), rgba(226, 214, 198, 0.72));
+      box-shadow:
+        0 2px 3px rgba(116, 92, 62, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    }
+
+    .card-circles {
+      position: relative;
+      width: 44px;
+      height: 26px;
+    }
+
+    .card-circles span {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      top: 0;
+    }
+
+    .card-circles .c1 {
+      left: 0;
+      background: linear-gradient(145deg, rgba(162, 128, 86, 0.75), rgba(118, 90, 56, 0.65));
+      box-shadow: inset 0 1px 2px rgba(255, 246, 232, 0.5);
+    }
+
+    .card-circles .c2 {
+      right: 0;
+      background: linear-gradient(145deg, rgba(255, 252, 246, 0.75), rgba(214, 198, 176, 0.58));
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 2px 5px rgba(110, 86, 56, 0.12);
+    }
+
+    /* Bottom copy + tactile chips */
+    .panel-bottom {
+      position: relative;
+      z-index: 3;
+    }
+
+    .hero-copy {
+      transition: opacity 0.25s ease, transform 0.25s var(--ease);
+    }
+
+    .hero-copy.switching {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+
+    .hero-title {
+      font-size: 29px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.028em;
+      color: var(--ink-dark);
+    }
+
+    .hero-title span {
+      color: var(--ink-bronze);
+    }
+
+    .hero-desc {
+      margin-top: 10px;
+      font-size: 13.5px;
+      line-height: 1.56;
+      color: #4c3e30;
+      max-width: 40ch;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 18px;
+    }
+
+    .feature-chip {
+      border: 1px solid rgba(255, 255, 255, 0.76);
+      background: linear-gradient(145deg, rgba(248, 243, 234, 0.94), rgba(226, 211, 191, 0.88));
+      box-shadow:
+        0 3px 8px rgba(96, 72, 46, 0.16),
+        inset 0 1px 1px rgba(255, 255, 255, 0.9);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #3c3024;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.18s var(--ease), box-shadow 0.18s ease, background 0.18s ease;
+    }
+
+    .feature-chip:hover {
+      transform: translateY(-1px);
+      background: linear-gradient(145deg, #fcf9f3, #ecdec9);
+    }
+
+    .feature-chip.active {
+      background: linear-gradient(145deg, #fdfbf7, #f2e8d9);
+      box-shadow:
+        0 4px 10px rgba(96, 72, 46, 0.2),
+        inset 0 1px 1px #ffffff;
+      color: var(--ink-dark);
+    }
+
+    .slider-dots {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 20px;
+    }
+
+    .dot-btn {
+      width: 24px;
+      height: 5px;
+      border-radius: 999px;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      background: rgba(114, 88, 58, 0.26);
+      box-shadow: inset 0 1px 2px rgba(70, 50, 28, 0.22);
+      transition: width 0.28s var(--ease), background 0.25s ease;
+    }
+
+    .dot-btn.active {
+      width: 34px;
+      background: linear-gradient(90deg, #faf6ee, #e5d4bc);
+      box-shadow: 0 2px 5px rgba(84, 62, 36, 0.24), inset 0 1px 0 #ffffff;
+    }
+
+    /* =====================================================
+       RIGHT LOGIN FORM PANEL
+    ===================================================== */
+    .form-panel {
+      padding: 54px 66px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-bronze);
+      margin-bottom: 14px;
+    }
+
+    .form-heading {
+      font-size: 35px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--ink-dark);
+      line-height: 1.12;
+    }
+
+    .form-subtitle {
+      margin-top: 8px;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+      margin-bottom: 28px;
+    }
+
+    .login-field {
+      margin-bottom: 18px;
+    }
+
+    .login-field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-label);
+      margin-bottom: 8px;
+    }
+
+    .input-well {
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--input-bg);
+      border: 1px solid rgba(196, 180, 158, 0.45);
+      box-shadow: var(--shadow-inset);
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .input-well:focus-within {
+      border-color: rgba(110, 86, 58, 0.55);
+      box-shadow:
+        inset 2.5px 2.5px 6px rgba(140, 120, 96, 0.2),
+        inset -2.5px -2.5px 6px rgba(255, 255, 255, 0.96),
+        0 0 0 3px rgba(138, 108, 72, 0.14);
+    }
+
+    .field-icon {
+      margin-left: 14px;
+      color: #847464;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .input-well input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      padding: 0 14px 0 10px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-dark);
+    }
+
+    .input-well input::placeholder {
+      color: #9e9183;
+      font-weight: 400;
+    }
+
+    .eye-btn {
+      border: none;
+      background: transparent;
+      color: #7d6e5f;
+      margin-right: 10px;
+      padding: 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: color 0.18s ease, background 0.18s ease;
+    }
+
+    .eye-btn:hover {
+      color: var(--ink-dark);
+      background: rgba(138, 118, 94, 0.08);
+    }
+
+    /* Remember me & Forgot Password row */
+    .form-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 4px 0 24px;
+      gap: 12px;
+    }
+
+    .remember-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      color: #4b4036;
+      user-select: none;
+    }
+
+    .remember-wrap input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .check-box {
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      background: var(--input-bg);
+      border: 1px solid rgba(176, 158, 134, 0.65);
+      box-shadow: inset 1.5px 1.5px 3px rgba(138, 120, 96, 0.2), inset -1.5px -1.5px 3px rgba(255, 255, 255, 0.9);
+      display: grid;
+      place-items: center;
+      color: transparent;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .remember-wrap input:checked + .check-box {
+      background: linear-gradient(180deg, var(--espresso-top), var(--espresso-bot));
+      border-color: var(--espresso-bot);
+      color: #ffffff;
+      box-shadow: 0 2px 5px rgba(42, 29, 20, 0.25);
+    }
+
+    .forgot-link {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-bronze);
+      text-decoration: none;
+      transition: color 0.18s ease;
+    }
+
+    .forgot-link:hover {
+      color: var(--ink-dark);
+      text-decoration: underline;
+    }
+
+    /* Tactile glossy espresso button */
+    .login-button {
+      width: 100%;
+      height: 52px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 13px;
+      background: linear-gradient(180deg, var(--espresso-top) 0%, var(--espresso-mid) 52%, var(--espresso-bot) 100%);
+      color: #fbf8f3;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      box-shadow: var(--shadow-espresso);
+      transition: transform 0.18s var(--ease), box-shadow 0.18s ease, filter 0.18s ease;
+    }
+
+    .login-button:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+      box-shadow:
+        0 14px 28px rgba(42, 29, 20, 0.38),
+        0 4px 8px rgba(42, 29, 20, 0.22),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.28),
+        inset 0 -2px 3px rgba(0, 0, 0, 0.38);
+    }
+
+    .login-button:active {
+      transform: translateY(1px);
+      box-shadow:
+        0 5px 12px rgba(42, 29, 20, 0.28),
+        inset 0 2px 6px rgba(0, 0, 0, 0.48);
+    }
+
+    .login-button:disabled {
+      opacity: 0.8;
+      cursor: wait;
+    }
+
+    /* Feedback banner (#loginMessage ID preserved) */
+    .login-message {
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.45;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      animation: fadeUp 0.25s var(--ease);
+    }
+
+    .login-message.show {
+      display: flex;
+    }
+
+    .login-message.error {
+      background: var(--err-bg);
+      color: var(--err-ink);
+      border: 1px solid rgba(156, 52, 29, 0.16);
+    }
+
+    .login-message.success {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border: 1px solid rgba(27, 101, 60, 0.16);
+    }
+
+    .footer-divider {
+      margin-top: 30px;
+      padding-top: 18px;
+      border-top: 1px solid var(--divider);
+      text-align: center;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-soft);
+      letter-spacing: 0.01em;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes shellEnter {
+      from { opacity: 0; transform: translateY(16px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 960px) {
+      .login-screen {
+        grid-template-columns: 1fr;
+        max-width: 520px;
+        min-height: auto;
+      }
+      .showcase-panel {
+        padding: 22px 20px 20px;
+      }
+      .visual-stage {
+        min-height: 205px;
+      }
+      .frosted-card {
+        width: 270px;
+      }
+      .form-panel {
+        padding: 34px 28px 28px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 14px; }
+      .login-screen { padding: 10px; border-radius: 22px; }
+      .hero-title { font-size: 24px; }
+      .form-heading { font-size: 29px; }
+      .form-panel { padding: 26px 18px 22px; }
+      .panel-top { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+
+  <main id="loginScreen" class="login-screen">
+
+    <!-- LEFT SHOWCASE PANEL -->
+    <section class="showcase-panel" aria-label="System highlights">
+      <!-- Subtle glowing neural mesh background -->
+      <svg class="network-bg" viewBox="0 0 540 600" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g stroke="rgba(255,250,240,0.48)" stroke-width="1">
+          <line x1="88" y1="158" x2="178" y2="122" />
+          <line x1="178" y1="122" x2="294" y2="96" />
+          <line x1="294" y1="96" x2="386" y2="132" />
+          <line x1="386" y1="132" x2="452" y2="190" />
+          <line x1="294" y1="96" x2="338" y2="218" />
+          <line x1="178" y1="122" x2="232" y2="228" />
+          <line x1="88" y1="158" x2="112" y2="262" />
+          <line x1="232" y1="228" x2="338" y2="218" />
+          <line x1="338" y1="218" x2="452" y2="190" />
+          <line x1="112" y1="262" x2="224" y2="332" />
+          <line x1="224" y1="332" x2="348" y2="316" />
+          <line x1="348" y1="316" x2="442" y2="282" />
+          <line x1="296" y1="510" x2="366" y2="548" />
+          <line x1="296" y1="510" x2="236" y2="560" />
+          <line x1="366" y1="548" x2="442" y2="508" />
+          <line x1="442" y1="508" x2="492" y2="440" />
+        </g>
+        <g fill="rgba(255,252,245,0.88)">
+          <circle cx="88" cy="158" r="3" />
+          <circle cx="178" cy="122" r="2.6" />
+          <circle cx="294" cy="96" r="3.6" />
+          <circle cx="386" cy="132" r="2.4" />
+          <circle cx="452" cy="190" r="2.8" />
+          <circle cx="232" cy="228" r="2.6" />
+          <circle cx="338" cy="218" r="3" />
+          <circle cx="112" cy="262" r="2.5" />
+          <circle cx="224" cy="332" r="3" />
+          <circle cx="348" cy="316" r="2.4" />
+          <circle cx="296" cy="510" r="2.8" />
+          <circle cx="366" cy="548" r="2.2" />
+          <circle cx="442" cy="508" r="2.4" />
+        </g>
+        <!-- Soft luminous wave arcs in lower area -->
+        <path d="M-20 420 Q120 355 255 415 T560 390" stroke="rgba(255,250,240,0.34)" stroke-width="1.2" />
+        <path d="M-20 452 Q160 400 310 450 T560 432" stroke="rgba(255,250,240,0.2)" stroke-width="1" />
+      </svg>
+
+      <!-- Top Header -->
+      <div class="panel-top">
+        <div class="brand-lockup">
+          <div class="shield-token" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M7.5 12h2l1.5-3 2 6 1.5-3h2"/>
+            </svg>
+          </div>
+          <span class="brand-tagline">Intelligent Payment Security</span>
+        </div>
+
+        <div class="defense-pill">
+          <span class="pill-dot" aria-hidden="true"></span>
+          <span>AI Defense</span>
+        </div>
+      </div>
+
+      <!-- Center Frosted Card Stage -->
+      <div class="visual-stage" aria-hidden="true">
+        <div class="frosted-card">
+          <div class="emv-chip">
+            <svg viewBox="0 0 44 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M15 0V34M29 0V34M0 11H15M29 11H44M0 23H15M29 23H44M15 17H29" stroke="rgba(98,70,32,0.45)" stroke-width="1.15" />
+              <rect x="11" y="7" width="22" height="20" rx="5" stroke="rgba(98,70,32,0.3)" stroke-width="1" />
+            </svg>
+          </div>
+
+          <div class="card-bars">
+            <span class="card-bar"></span>
+            <span class="card-bar"></span>
+            <span class="card-bar"></span>
+          </div>
+
+          <div class="card-bottom-row">
+            <span class="card-bar-short"></span>
+            <div class="card-circles">
+              <span class="c1"></span>
+              <span class="c2"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Glowing silky waves sweeping across the frosted card -->
+        <svg class="wave-overlay" viewBox="0 0 540 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="silkGlow" x1="0" y1="140" x2="540" y2="140" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#fff8ea" stop-opacity="0" />
+              <stop offset="28%" stop-color="#fff8ea" stop-opacity="0.72" />
+              <stop offset="68%" stop-color="#fffdf8" stop-opacity="0.88" />
+              <stop offset="100%" stop-color="#fff8ea" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path d="M-10 176 C125 220, 210 112, 345 138 C430 155, 485 110, 550 88" stroke="url(#silkGlow)" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M-10 202 C110 152, 235 212, 372 156 C445 126, 496 124, 550 116" stroke="url(#silkGlow)" stroke-width="1.35" stroke-linecap="round" opacity="0.75" />
+          <circle cx="242" cy="166" r="2.8" fill="#fffaf0" opacity="0.92" />
+          <circle cx="332" cy="138" r="2.4" fill="#fffaf0" opacity="0.85" />
+          <circle cx="152" cy="184" r="2.2" fill="#fffaf0" opacity="0.8" />
+        </svg>
+      </div>
+
+      <!-- Bottom Copy, Chips & Slider Controls -->
+      <div class="panel-bottom">
+        <div id="heroCopy" class="hero-copy">
+          <h2 class="hero-title" id="heroTitle">Real-Time <span>Anomaly Defense.</span></h2>
+          <p class="hero-desc" id="heroDesc">
+            Identify zero-day payment threats immediately without relying on outdated historical fraud rules.
+          </p>
+        </div>
+
+        <div class="chip-row" role="tablist" aria-label="Detection capabilities">
+          <button type="button" class="feature-chip active" data-slide="0" role="tab" aria-selected="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/>
+              <path d="M12 7.5V12M12 12l-5 3.8M12 12l5 3.8"/>
+            </svg>
+            Deep Learning
+          </button>
+
+          <button type="button" class="feature-chip" data-slide="1" role="tab" aria-selected="false">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="22 12 18 12 15 20 9 4 6 12 2 12"/>
+            </svg>
+            Anomaly Detection
+          </button>
+
+          <button type="button" class="feature-chip" data-slide="2" role="tab" aria-selected="false">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            Explainable AI
+          </button>
+        </div>
+
+        <div class="slider-dots" aria-label="Highlight slides">
+          <button type="button" class="dot-btn active" data-slide="0" aria-label="Slide 1"></button>
+          <button type="button" class="dot-btn" data-slide="1" aria-label="Slide 2"></button>
+          <button type="button" class="dot-btn" data-slide="2" aria-label="Slide 3"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT LOGIN FORM PANEL -->
+    <section class="form-panel" aria-label="Admin Portal Login">
+      <div class="eyebrow">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+        </svg>
+        <span>Admin Portal Login</span>
+      </div>
+
+      <h1 class="form-heading">Welcome Back</h1>
+      <p class="form-subtitle">Sign in to access your fraud detection dashboard.</p>
+
+      <form id="loginForm" novalidate>
+        <div class="login-field">
+          <label for="loginAccount">Username / Email</label>
+          <div class="input-well">
+            <span class="field-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+              </svg>
+            </span>
+            <input
+              type="text"
+              id="loginAccount"
+              name="account_id"
+              placeholder="admin"
+              autocomplete="username"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="login-field">
+          <label for="loginPassword">Password</label>
+          <div class="input-well">
+            <span class="field-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+            </span>
+            <input
+              type="password"
+              id="loginPassword"
+              name="password"
+              placeholder="••••••••"
+              autocomplete="current-password"
+              required
+            />
+            <button type="button" class="eye-btn" id="togglePassword" aria-label="Show password">
+              <svg id="eyeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-meta">
+          <label class="remember-wrap">
+            <input type="checkbox" id="rememberMe" />
+            <span class="check-box" aria-hidden="true">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </span>
+            <span>Remember me</span>
+          </label>
+
+          <a href="#" class="forgot-link" id="forgotLink">Forgot Password?</a>
+        </div>
+
+        <button type="submit" class="login-button" id="loginSubmitBtn">
+          <span>Sign In</span>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+          </svg>
+        </button>
+
+        <div id="loginMessage" class="login-message" role="status" aria-live="polite"></div>
+      </form>
+
+      <footer class="footer-divider">
+        Zero-Day Online Payment Fraud Detection
+      </footer>
+    </section>
+
+  </main>
+
+  <script>
+    const slides = [
+      {
+        titleMain: "Real-Time ",
+        titleAccent: "Anomaly Defense.",
+        desc: "Identify zero-day payment threats immediately without relying on outdated historical fraud rules."
+      },
+      {
+        titleMain: "Autoencoder ",
+        titleAccent: "Risk Scoring.",
+        desc: "Compare live transaction patterns against learned normal behavior and trigger Hold & Verify on spikes."
+      },
+      {
+        titleMain: "Explainable ",
+        titleAccent: "Forensic Insight.",
+        desc: "Inspect exact feature-error contributors, biometric 2FA outcomes, and downloadable receipt reports."
+      }
+    ];
+
+    const heroCopy = document.getElementById("heroCopy");
+    const heroTitle = document.getElementById("heroTitle");
+    const heroDesc = document.getElementById("heroDesc");
+    const chips = document.querySelectorAll(".feature-chip");
+    const dots = document.querySelectorAll(".dot-btn");
+
+    const loginForm = document.getElementById("loginForm");
+    const loginAccount = document.getElementById("loginAccount");
+    const loginPassword = document.getElementById("loginPassword");
+    const loginMessage = document.getElementById("loginMessage");
+    const loginSubmitBtn = document.getElementById("loginSubmitBtn");
+    const togglePassword = document.getElementById("togglePassword");
+    const eyeIcon = document.getElementById("eyeIcon");
+    const forgotLink = document.getElementById("forgotLink");
+
+    let currentSlide = 0;
+
+    function setSlide(index) {
+      if (index === currentSlide || !slides[index]) return;
+      currentSlide = index;
+
+      heroCopy.classList.add("switching");
+      setTimeout(() => {
+        heroTitle.textContent = slides[index].titleMain;
+        const accentSpan = document.createElement("span");
+        accentSpan.textContent = slides[index].titleAccent;
+        heroTitle.appendChild(accentSpan);
+        heroDesc.textContent = slides[index].desc;
+        heroCopy.classList.remove("switching");
+      }, 150);
+
+      chips.forEach((chip) => {
+        const active = Number(chip.dataset.slide) === index;
+        chip.classList.toggle("active", active);
+        chip.setAttribute("aria-selected", String(active));
+      });
+      dots.forEach((dot) => {
+        dot.classList.toggle("active", Number(dot.dataset.slide) === index);
+      });
+    }
+
+    chips.forEach((chip) => {
+      chip.addEventListener("click", () => setSlide(Number(chip.dataset.slide)));
+    });
+    dots.forEach((dot) => {
+      dot.addEventListener("click", () => setSlide(Number(dot.dataset.slide)));
+    });
+
+    function showMessage(type, text) {
+      loginMessage.className = "login-message show " + type;
+      loginMessage.textContent = text;
+    }
+
+    togglePassword.addEventListener("click", () => {
+      const showing = loginPassword.type === "text";
+      loginPassword.type = showing ? "password" : "text";
+      togglePassword.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+      eyeIcon.innerHTML = showing
+        ? '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>'
+        : '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>';
+    });
+
+    forgotLink.addEventListener("click", (e) => {
+      e.preventDefault();
+      showMessage("error", "Preview note: Password reset will connect to Admin IT Support once backend auth is enabled.");
+    });
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const username = loginAccount.value.trim();
+      const password = loginPassword.value;
+
+      if (!username || !password) {
+        showMessage("error", "Please enter both Username / Email and Password.");
+        return;
+      }
+
+      loginSubmitBtn.disabled = true;
+      loginSubmitBtn.innerHTML = '<span class="spinner"></span><span>Signing In...</span>';
+
+      setTimeout(() => {
+        loginSubmitBtn.disabled = false;
+        loginSubmitBtn.innerHTML = '<span>Sign In</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>';
+        showMessage("success", `UI preview verified for "${username}". Next step: connect Flask /api/login after all pages are ready.`);
+      }, 750);
+    });
+  </script>
+</body>
+</html>
